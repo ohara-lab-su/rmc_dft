@@ -7,7 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_dft/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
 
-## v0.7.14 (unreleased)
+## v0.7.15 (unreleased)
+
+- The standard and manual coupled runners now default to fixed format for new DAT files. They read the format of existing DAT files when reused and allow the init script to select a format explicitly.
+- Documented new DAT generation in the READMEs and Pages. Sphinx reads the release number from `pyproject.toml`, and the Pages build installs the package dependencies needed to generate the API reference.
+
+## v0.7.14 — 2026-11-26
 
 - Added `rmc_dft install list` to show bundled paths and one-line descriptions in aligned columns.
 - Fixed packaging to ship the repository's `scripts/` under `share/rmc_dft/scripts/`. Listing and copying use the same installed distribution records.

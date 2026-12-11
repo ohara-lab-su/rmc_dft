@@ -41,8 +41,8 @@ rmc_dft install run
 
 ## 統合計算の準備と起動
 
-1. `rmc_dft install run` で配置した `config.yml` に構造名、実験データ、実行バイナリ、VASP の実行方法を設定します。通常開始では初期構造を `POSCAR0` として用意し、RMC の DAT と実験データ、VASP の INCAR・KPOINTS・POTCAR を準備します。
-2. 計算条件を実行前に変更する場合は `rmc_init.py` に `run_rmc_init()`、`rmc_vasp_init.py` に `run_vasp_init()` を用意します。`rmc_util` の `rmc_init.py` と `vasp_util` の `vasp_init.py` は準備の出発点にできます。VASP 側のファイルは統合 runner が読む名前 `rmc_vasp_init.py` で置きます。`scripts/run/` には統合用の init は含まれません。
+1. `rmc_dft install run` で配置した `config.yml` に構造名、実験データ、実行バイナリ、VASP の実行方法を設定します。新規計算では `POSCAR0`、RMC の実験データ、VASP の INCAR・KPOINTS・POTCAR を準備します。
+2. 新規計算では `rmc_init.py` の `run_rmc_init()` で DAT を生成します。v0.7.15 以降、通常・手動 runner の新規 DAT の既定は固定形式です。既存 DAT を使う場合は init で明示し、SNC/Qn のように自由形式が必要な場合は形式と該当設定を選びます。VASP の条件を設定する場合は `rmc_vasp_init.py` に `run_vasp_init()` を用意します。`rmc_util` の `rmc_init.py` と `vasp_util` の `vasp_init.py` は準備の出発点にできます。VASP 側のファイルは統合 runner が読む名前 `rmc_vasp_init.py` で置きます。`scripts/run/` には統合用の init は含まれません。
 3. 作業ディレクトリから次のコマンドで起動します。
 
 ```bash

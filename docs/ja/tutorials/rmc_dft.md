@@ -9,7 +9,7 @@
 
 `rmc_dft install run` で統合設定を配置します。実行処理はパッケージ内の `rmc_dft.runners` にあり、作業ディレクトリに用意するファイルは設定、計算入力、必要な init です。
 
-> 対象: **rmc_dft v0.6.13**
+> 対象: **rmc_dft v0.7.15 以降**
 >
 > `rmc_vasp_script.py` による通常の RMC → VASP → RMC → VASP ... の自動実行と、`rmc_init_N.py` / `rmc_vasp_init_N.py` の使い方を説明します。
 
@@ -80,6 +80,8 @@ POSCAR0
 ```
 
 を作成してRMCから開始します。
+
+新規計算用の DAT は作業ディレクトリの `rmc_init.py` で生成します。通常は固定形式を使います。既存 DAT の再利用や、SNC/Qn などで自由形式が必要な場合は init で明示します。
 
 ## 4. restart
 

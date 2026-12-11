@@ -7,7 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_dft/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
-## v0.7.14（未公開）
+## v0.7.15（未公開）
+
+- 通常・手動の統合 runner は新規 DAT の既定を固定形式に変更。既存 DAT を使う場合はその形式を読み、初期化スクリプトで形式を明示できる。
+- README と Pages に新規 DAT の生成手順を記載。Sphinx は `pyproject.toml` の版番号を使用し、Pages のビルド時に API 参照の生成に必要なパッケージ依存関係をインストールする。
+
+## v0.7.14 — 2026-11-26
 
 - `rmc_dft install list` を追加。同梱ファイルのカテゴリ付きパスと用途を、揃えた列で表示する。
 - リポジトリ直下の `scripts/` を配布物の `share/rmc_dft/scripts/` 以下に収録するよう修正。一覧とコピーはインストール済み配布物の同じファイル記録を参照する。
