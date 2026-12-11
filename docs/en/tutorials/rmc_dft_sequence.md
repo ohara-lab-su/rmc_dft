@@ -9,7 +9,7 @@
 
 Use `rmc_dft install run` to copy `config.yml` and the sequence template. Prepare the numbered init files and inputs, then run `python -m rmc_dft.runners.rmc_vasp_script_sequence` from the working directory.
 
-> Applies to: **rmc_dft v0.6.13**
+> Applies to: **rmc_dft v0.7.15 and later**
 >
 > This tutorial explains how to use `rmc_vasp_script_sequence.py` to specify the execution order of RMC and VASP runs explicitly by shared sequence number.
 
@@ -52,6 +52,8 @@ rmc_vasp_script_sequence_dat.py
 rmc_init_N.py
 rmc_vasp_init_N.py
 ```
+
+For a fresh run, generate the DAT file in the first numbered RMC init script. Fixed format is the default. To reuse an existing DAT or use a feature that requires free format, make the choice in the corresponding init script.
 
 Normally, edit the following file to change the execution order:
 

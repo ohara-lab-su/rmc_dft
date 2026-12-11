@@ -9,7 +9,7 @@
 
 `rmc_dft install run` で `config.yml` とシーケンス設定例を配置し、番号付き init と入力を用意してから、作業ディレクトリで `python -m rmc_dft.runners.rmc_vasp_script_sequence` を実行します。
 
-> 対象: **rmc_dft v0.6.13**
+> 対象: **rmc_dft v0.7.15 以降**
 >
 > `rmc_vasp_script_sequence.py` を使用し、RMC/VASPの実行順序を通し番号単位で明示的に指定する方法を説明します。
 
@@ -60,6 +60,8 @@ rmc_vasp_init_N.py
 ```
 
 を使用します。
+
+新規計算の DAT は最初の RMC 用の番号付き init で生成し、通常は固定形式を使います。既存 DAT の再利用や自由形式が必要な機能は、該当する init で明示します。
 
 通常、実行順序を変更するときに編集するのは、
 

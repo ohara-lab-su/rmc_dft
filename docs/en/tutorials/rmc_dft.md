@@ -9,7 +9,7 @@
 
 Use `rmc_dft install run` to copy the combined configuration. Execution is provided by the installed `rmc_dft.runners` package. Keep the configuration, simulation inputs, and any init files in the working directory.
 
-> Applies to: **rmc_dft v0.6.13**
+> Applies to: **rmc_dft v0.7.15 and later**
 >
 > This tutorial describes the standard automated RMC → VASP → RMC → VASP ... workflow using `rmc_vasp_script.py`, including the use of `rmc_init_N.py` and `rmc_vasp_init_N.py`.
 
@@ -74,6 +74,8 @@ POSCAR0
 ```
 
 Execution then begins with RMC.
+
+For a fresh run, generate the DAT file in the working directory's `rmc_init.py`. Fixed format is the default. To reuse a DAT file or use free format for a feature such as SNC/Qn, select it explicitly in the init script.
 
 ## 4. Restart
 

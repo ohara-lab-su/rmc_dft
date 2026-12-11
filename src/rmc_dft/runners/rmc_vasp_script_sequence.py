@@ -94,12 +94,12 @@ def rmc_vasp_script_sequence(
 
     # 1. RMC 関連インスタンスは RMC-DFT loop で毎回作った方がハンドリングしやすいのでここでは作らん
 
-    # 実行バイナリが _ADVANCED_GEOM_CONST を有効に置く必要がある
-    # make AGC=0
-    # が必要となる
+    # 新規 DAT の既定は固定形式。自由形式が必要な機能は作業側の init で選ぶ。
+    # 既存 DAT を開く場合は、そのファイルの形式を引き継ぐ。
     rmc_dat = RmcPotDat(
         config=config,
         logger=logger,
+        use_free_format=False,
     )
 
     # 2. VASP 関係インスタンス

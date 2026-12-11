@@ -95,12 +95,7 @@ Free-format settings, including COORD, SNC/Qn, and angular constraints, are also
 
 `run_rmc_init()` first calls `RmcPotDat.init()`.
 
-The basic behavior in v0.6.13 is:
-
-- If an existing `*.dat` file is present, use it as the initial input.
-- If no `*.dat` file exists, create the initial input.
-- Calling `init()` again on an already initialized `RmcPotDat` does not repeat initialization.
-- Subsequent `set_*()` calls perform the actual parameter changes.
+The bundled `rmc_init.py` generates a new fixed-format DAT for a standard run. To use an existing DAT, enable the existing-input block near the top of the script. For SNC/Qn or another feature that requires free format, switch the format and enable the corresponding settings. After initialization, use the `set_*()` methods to configure the calculation.
 
 Thus, `init()` and the setters have distinct responsibilities.
 

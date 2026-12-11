@@ -147,6 +147,7 @@ def main() -> None:
     """SiO2 用の自由形式 ``sio2_qn.dat`` を作成する。"""
     validate_percentages()
 
+    # Qn の分率を [ SNC ] に書くため、自由形式を使います。
     # auto_write=False とし、すべての設定後に一度だけファイルへ書き込みます。
     dat = RmcPotDatFree(
         cfg_name=OUTPUT_NAME,

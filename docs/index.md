@@ -41,8 +41,8 @@ The standalone RMC plotting scripts `plot_fit.py`, `plot_hst.py`, `plot_ppcf.py`
 
 ## Preparing and running a combined calculation
 
-1. Run `rmc_dft install run`. In the copied `config.yml`, set the structure name, experimental data, executable paths, and VASP execution mode. For a fresh run, prepare `POSCAR0`, the RMC DAT and experimental data, and VASP's INCAR, KPOINTS, and POTCAR.
-2. To update calculation settings immediately before runs, supply a `run_rmc_init()` function in `rmc_init.py` and a `run_vasp_init()` function in `rmc_vasp_init.py`. The `rmc_init.py` from `rmc_util` and `vasp_init.py` from `vasp_util` are starting points. Save the VASP file under the name the combined runner reads, `rmc_vasp_init.py`. The `scripts/run/` category supplies the shared configuration and sequence template. Prepare integration init files separately.
+1. Run `rmc_dft install run`. In the copied `config.yml`, set the structure name, experimental data, executable paths, and VASP execution mode. For a fresh run, prepare `POSCAR0`, the RMC experimental data, and VASP's INCAR, KPOINTS, and POTCAR.
+2. For a fresh run, generate the DAT file with `run_rmc_init()` in `rmc_init.py`. Starting with v0.7.15, the standard and manual runners default to fixed format for new DAT files. To reuse an existing DAT, select it explicitly in the init script. For SNC/Qn or another feature that requires free format, select that format and enable the corresponding settings. To configure VASP, supply `run_vasp_init()` in `rmc_vasp_init.py`. The `rmc_init.py` from `rmc_util` and `vasp_init.py` from `vasp_util` are starting points. Save the VASP file under the name the combined runner reads, `rmc_vasp_init.py`. The `scripts/run/` category supplies the shared configuration and sequence template. Prepare integration init files separately.
 3. Launch the runner from the working directory.
 
 ```bash

@@ -2,11 +2,14 @@
 from pathlib import Path
 import sys
 
+import toml
+
 DOCS_DIR = Path(__file__).resolve().parent
 ROOT_DIR = DOCS_DIR.parent
 sys.path.insert(0, str(ROOT_DIR / "src"))
 
 project = "rmc_dft"
+release = toml.load(str(ROOT_DIR / "pyproject.toml"))["project"]["version"]
 root_doc = "index"
 source_suffix = {".md": "markdown", ".rst": "restructuredtext"}
 extensions = [
