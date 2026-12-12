@@ -155,26 +155,23 @@ if run_mode is None:
 
 ## 6. postprocess
 
-VASP終了後、通常は postprocess が実行されます。
+単独起動スクリプトで `postprocess_mode=True` にすると、VASP が正常終了した後に `postprocess()` を呼びます。退避と緩和構造の保存を直接行う場合は次のように呼びます。
 
 ```python
 vasp.postprocess(
-    log_dir=log_dir_vasp,
-    cfg_name=config.cfg_name,
+    cfg_name=config.vasp_name,
 )
 ```
 
-ここで計算結果のバックアップや、次のRMC計算に必要な構造ファイルへの変換・更新が行われます。
+緩和構造は `POSCAR` と名前付き `.vasp` に保存されます。元の `POSCAR` は新しい構造で上書きする前に退避します。退避先は `log_dir` で指定できます。連成では、この後に `rmc_dft` の `contcar2cfg()` が `CONTCAR` から次の RMC に渡す CFG を作ります。
 
 ## 7. ログディレクトリ
 
-保存先は、
+単独実行では `postprocess_mode=True` にすると退避と構造の保存を行います。退避先を指定する場合は `log_dir_vasp` も渡します。退避だけを行う場合は `vasp.backup(log_dir=...)` を呼びます。連成時の退避先は `rmc_dft` が次の処理で決めます。
 
 ```python
 next_log_dir_name("dft")
 ```
-
-で決定されます。
 
 例えば、
 

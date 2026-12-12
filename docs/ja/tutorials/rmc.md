@@ -115,26 +115,11 @@ python rmc.py
 
 ## 6. ログディレクトリ
 
-RMC の保存先は `next_log_dir_name("rmc")` によって決定されます。
-
-例えば、
-
-```text
-log0_rmc
-log1_rmc
-log2_rmc
-...
-```
-
-のように保存されます。
-
-RMC と DFT を組み合わせた場合も、番号はRMC専用番号・DFT専用番号ではなく、RMC/DFTで共有する**通し番号**として扱います。
+単独の `rmc.py` は計算出力を作業ディレクトリに保存します。退避するには `RmcPot.postprocess(log_dir=...)` を明示的に呼ぶか、起動スクリプトの `postprocess=True` を有効にします。後者で退避先を省略すると、runner は `logN_rmc` の履歴で採番します。連成では `rmc_dft` が RMC と DFT 共通の通し番号を割り当てます。
 
 ## 7. Ctrl+C
 
-`rmc_util` の `run_rmc()` では、RMC_POT 実行部分を `try/finally` で処理しています。
-
-そのため、RMC_POT を `Ctrl+C` で停止した場合でも、途中まで生成された `*.cfg` などに対して postprocess が実行され、ログディレクトリへの退避処理が行われます。
+起動時に後処理を有効にした場合、`rmc_util` の `run_rmc()` は Ctrl+C で停止したときにも `finally` で途中結果を退避します。連成の再開手順は [RMC-DFT の継続](rmc_dft.md) を参照してください。
 
 ## 8. `CONTINUE_NUMBERED_INIT`
 

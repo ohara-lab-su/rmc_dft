@@ -17,5 +17,10 @@ cd $PBS_O_WORKDIR
 # mpirun vasp_gam
 # $HOME/.pyenv/shims/python ./rmc_vasp0.py
 # $HOME/.pyenv/shims/python ./rmc_vasp.py
-$HOME/.pyenv/shims/python ./rmc_vasp_script.py
+if [ -f ./rmc_vasp_script.py ]; then
+    "$HOME/.pyenv/shims/python" ./rmc_vasp_script.py "$@"
+else
+    "$HOME/.pyenv/shims/python" -m rmc_dft.runners.rmc_vasp_script "$@"
+fi
 # $HOME/.pyenv/shims/python ./rmc_vasp_script.py restart
+# $HOME/.pyenv/shims/python -m rmc_dft.runners.rmc_vasp_script restart

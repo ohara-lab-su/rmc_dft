@@ -111,24 +111,11 @@ python rmc.py
 
 ## 6. Log Directories
 
-The RMC output directory is determined by `next_log_dir_name("rmc")`.
-
-For example:
-
-```text
-log0_rmc
-log1_rmc
-log2_rmc
-...
-```
-
-When RMC and DFT are combined, the numbering is a **single shared sequence** across RMC and DFT, not separate RMC and DFT counters.
+The standalone `rmc.py` launcher leaves calculation outputs in the working directory. To archive them, call `RmcPot.postprocess(log_dir=...)` explicitly or enable `postprocess=True` in the launcher. With archiving enabled and no destination specified, the runner selects the next number from the `logN_rmc` history. In a coupled run, `rmc_dft` assigns the shared RMC and DFT sequence number.
 
 ## 7. Ctrl+C
 
-The `rmc_util` runner `run_rmc()` wraps the RMC_POT execution in `try/finally`.
-
-Consequently, even if RMC_POT is interrupted with `Ctrl+C`, postprocessing is performed on partially generated files such as `*.cfg`, and the files are archived in the log directory.
+If postprocessing was enabled at launch, the `rmc_util` runner `run_rmc()` archives partial results in its `finally` block even when Ctrl+C interrupts execution. For coupled runs, see [Restart](rmc_dft.md).
 
 ## 8. `CONTINUE_NUMBERED_INIT`
 

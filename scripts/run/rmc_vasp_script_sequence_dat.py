@@ -23,10 +23,13 @@ continue_rmc_dft:
 # True : sequence 終了後、通常の RMC-DFT を継続
 continue_rmc_dft = False
 
+# 次のログ番号から実行順に並べる。下の有効な例は次が 3 の場合。
+# 新規の作業場所では 0 から用意し、restart 時は実行済みの行を外しておく。
 manual_sequence = [
+    # "rmc_init_0.py",
     # "rmc_init_1.py",
     # "rmc_init_2.py",
-    "rmc_vasp_init_3.py",
+    "rmc_vasp_init_3.py",  # 次が 3 なら log3_dft に退避する。
     "rmc_init_4.py",
     "rmc_init_5.py",
     "rmc_vasp_init_6.py",

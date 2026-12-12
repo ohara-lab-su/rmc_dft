@@ -143,20 +143,19 @@ if run_mode is None:
 
 ## 6. Postprocessing
 
-After VASP finishes, postprocessing is normally performed:
+With `postprocess_mode=True`, the standalone launcher calls `postprocess()` after VASP succeeds. To archive the run and save the relaxed structure directly, call:
 
 ```python
 vasp.postprocess(
-    log_dir=log_dir_vasp,
-    cfg_name=config.cfg_name,
+    cfg_name=config.vasp_name,
 )
 ```
 
-This archives calculation results and converts or updates the structural files required by the next RMC calculation.
+Postprocessing saves the relaxed structure as `POSCAR` and a named `.vasp` file. Before writing the new structure, postprocessing archives VASP outputs and the original `POSCAR`. Pass `log_dir` to select the archive location. In a coupled run, `rmc_dft` then uses `contcar2cfg()` to write the next RMC input CFG from `CONTCAR`.
 
 ## 7. Log Directories
 
-The destination is determined by:
+Set `postprocess_mode=True` for standalone archiving and structure saving, with `log_dir_vasp` to override the selected destination. For archiving only, call `vasp.backup(log_dir=...)`. For a coupled run, `rmc_dft` chooses the archive destination with:
 
 ```python
 next_log_dir_name("dft")

@@ -9,7 +9,7 @@
 
 `rmc_dft install run` で `config.yml` とシーケンス設定例を配置し、番号付き init と入力を用意してから、作業ディレクトリで `python -m rmc_dft.runners.rmc_vasp_script_sequence` を実行します。
 
-> 対象: **rmc_dft v0.7.15 以降**
+> 対象: **rmc_dft v0.8.0 以降**
 >
 > `rmc_vasp_script_sequence.py` を使用し、RMC/VASPの実行順序を通し番号単位で明示的に指定する方法を説明します。
 
@@ -279,6 +279,8 @@ CONTINUE_NUMBERED_INIT = True
 
 ## 10. sequence中の動的変更
 
+`manual_sequence` と `continue_rmc_dft` は起動時に一度読みます。実行順を変える場合は次回起動時のリストを編集します。対して、リストに指定した各 init は対象段階の直前に読みます。まだ実行されていないエントリーのファイルは、その読込に間に合うように追加・更新できます。各エントリーの番号は実行時の次のログ番号と照合します。`restart` 付きで手動シーケンスを起動した場合も、リストは先頭から評価します。処理済みのエントリーを自動で飛ばすことはありません。
+
 継続中の番号付きinitも毎runファイルから再読込されます。
 
 したがって、
@@ -290,6 +292,14 @@ CONTINUE_NUMBERED_INIT = True
 として継続中の `rmc_init_5.py` を、計算実行中に編集することもできます。
 
 次にそのinitが使用されるときには変更後の内容が反映されます。
+
+### Ctrl+C で中断した RMC の次に VASP を動かす
+
+`log08_rmc` に退避した CFG と作業用 `POSCAR` を確認します。次に、処理済み項目をリストから除き、`manual_sequence` の先頭を `"rmc_vasp_init_9.py"` にします。番号付き init を作業ディレクトリに置き、次で再開します。
+
+```bash
+python -m rmc_dft.runners.rmc_vasp_script_sequence restart
+```
 
 ## 11. 典型例: RMCを段階的に収束させてからDFT
 

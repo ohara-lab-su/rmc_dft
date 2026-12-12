@@ -28,6 +28,8 @@ modules = [
     "rmc_pot_snc",
 ]
 
-# for name in modules:
-#    module = importlib.import_module("rmc_util." + name)
-#    sys.modules[__name__ + "." + name] = module
+# 旧 rmc_dft.rmc_pot.<module> も定義元と同じモジュールとして公開する。
+for name in modules:
+    module = importlib.import_module("rmc_util." + name)
+    sys.modules[__name__ + "." + name] = module
+    globals()[name] = module
