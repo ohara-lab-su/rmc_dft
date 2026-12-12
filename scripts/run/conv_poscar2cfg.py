@@ -21,7 +21,7 @@ from rmc_util import (
 )
 
 # from rmc_dft.vasp.util.poscar2cfg import poscar2cfg
-from rmc_util.util.poscar2cfg import poscar2cfg
+from rmc_dft.util.poscar2cfg import poscar2cfg
 from x_logger import XLogger
 
 if __name__ == "__main__":
@@ -65,4 +65,5 @@ if __name__ == "__main__":
         logger.info(f"cfg_name    = {cfg_name}")
 
     # 初期構造をベースに CFG ファイルを作成する
-    poscar2cfg(cfg_name=cfg_name, poscar_name=poscar_name, logger=logger)
+    if not poscar2cfg(cfg_name=cfg_name, poscar_name=poscar_name, logger=logger):
+        raise SystemExit(1)

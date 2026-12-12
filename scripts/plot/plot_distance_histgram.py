@@ -10,6 +10,7 @@ cfg の場合は内部で POSCAR に変換して使用する。
 
 from typing import List
 import os
+import shutil
 import sys
 import numpy as np
 import matplotlib.pyplot as plt
@@ -17,10 +18,8 @@ import matplotlib.pyplot as plt
 from rmc_dft import (
     VaspPoscar,
     VaspPoscarAnalyzer,
-    RmcPot,
-    RmcPotLog,
 )
-from rmc_dft.util import poscar2cfg
+from rmc_util.util.cfg2poscar import cfg2poscar
 from x_logger import XLogger
 
 
@@ -56,10 +55,10 @@ def load_poscar_from_input(input_name: str, logger: XLogger) -> str:
         logger.error(f"cfg ファイル {cfg_path} が存在しません。")
         sys.exit(1)
 
-    # cfg → POSCAR
-    rmc_log = RmcPotLog(cfg_name=input_name, logger=logger)
-    rmc = RmcPot(rmc_log=rmc_log, cfg_name=input_name, logger=logger)
-    rmc.cfg2poscar(cfg_name=input_name)
+    # CFG を VASP 形式に変換してから、従来どおり POSCAR として使う。
+    if not cfg2poscar(cfg_name=input_name):
+        raise RuntimeError(f"Cannot convert {input_name}.cfg to VASP format.")
+    shutil.copy(f"{input_name}.vasp", "POSCAR")
 
     return "POSCAR"
 

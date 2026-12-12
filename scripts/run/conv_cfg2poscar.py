@@ -9,12 +9,13 @@ Usage:
     conv_cfg2poscar.py config.yml
 """
 
+import shutil
 import sys
 
 # from rmc_dft.config import Config
 # from rmc_dft import RmcPot, RmcPotLog
 from rmc_util.config import Config
-from rmc_util import RmcPot, RmcPotLog
+from rmc_util.util.cfg2poscar import cfg2poscar
 from x_logger import XLogger
 
 
@@ -39,19 +40,16 @@ def main() -> None:
         log_level="debug",
         logger_name="conv_cfg2poscar",
     )
-    rmc_log = RmcPotLog(
-        cfg_name=cfg_name,
-        logger=logger,
-    )
-    rmc = RmcPot(
-        rmc_log=rmc_log,
-        cfg_name=cfg_name,
-        logger=logger,
-    )
-    rmc.cfg2poscar(
+    logger.info(f"== cfg2poscar({cfg_name}.cfg)")
+    if not cfg2poscar(
         cfg_name=cfg_name,
         element_info=element_info,
-    )
+        logger=logger,
+    ):
+        raise RuntimeError(f"Cannot convert {cfg_name}.cfg to VASP format.")
+
+    # xxx.vasp を POSCAR 名でもコピー
+    shutil.copy(f"{cfg_name}.vasp", "POSCAR")
 
 
 if __name__ == "__main__":

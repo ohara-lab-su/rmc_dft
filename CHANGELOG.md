@@ -7,10 +7,37 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_dft/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
 
-## v0.7.15 (unreleased)
+## v0.8.0
 
-- The standard and manual coupled runners now default to fixed format for new DAT files. They read the format of existing DAT files when reused and allow the init script to select a format explicitly.
-- Documented new DAT generation in the READMEs and Pages. Sphinx reads the release number from `pyproject.toml`, and the Pages build installs the package dependencies needed to generate the API reference.
+### Why this release
+
+RMC_POT and VASP were split out of the original `rmc_dft` in stages, but the package boundaries did not match the execution paths. Each engine still performed cross-format conversion during postprocessing. The coupled runner chose a log number for numbered init files, and the engines calculated their archive destinations again. Restart and numbering also used different rules to recognize run history, so the restart stage and the next archive number could disagree.
+
+**Version 0.8.0 is the integration-side minor release in a large rework of both standalone and coupled execution across the three packages.** `rmc_util` and `vasp_util` own engine-specific I/O and archiving. `rmc_dft` owns structure transfer, execution order, init selection, shared numbering, and restart.
+
+### Structure conversion carried forward
+
+VASP-to-CFG conversion lives in `rmc_dft.util` and CFG-to-VASP conversion in `rmc_util.util`. `poscar2cfg()` reads the POSCAR-format source once through `VaspPoscar`, which uses its existing coordinate conversion for Cartesian input. `poscar2cfg()` uses the pre-split half-cell and `2x − 1` coordinate conversions and preserves the atom-type order and CFG v3 output format. In the reverse direction, the original `rmc_util.util.cfg2poscar.cfg2poscar()` routine reads the CFG, converts the half-cell vectors and centered coordinates, and writes the named Direct-format VASP4 or VASP5 `.vasp` file. After archiving the RMC results, the RMC-DFT runner copies that file to `POSCAR` for the next VASP stage. The legacy `rmc_dft.rmc_pot` and `rmc_dft.vasp` namespaces keep the existing class and submodule import paths available.
+
+### Changes and compatibility
+
+- Centralized alternating execution and shared numbering for standard startup, manual continuation, and the existing `RmcDft.run()` API. A restart now executes the configured number of loops.
+- Shipped conversion scripts call the shared functions directly. POSCAR-to-CFG rejects incomplete coordinate lists before writing, and the RMC-DFT conversion CLI exits with status 1 if the input is missing.
+- POSCAR-to-CFG conversion uses `poscar2cfg(cfg_name=..., poscar_name=...)`. The old public name `convert_to_cfg` was removed. The existing `contcar2cfg()` and `vasp2cfg()` entry points select the input file and use the same converter.
+- CFG-to-VASP conversion lives in `rmc_util.util` and VASP-to-CFG conversion in `rmc_dft.util`. The runner or CLI places the working POSCAR after a successful conversion, the placement formerly handled by `RmcDft.cfg2poscar()`. Run results are saved in numbered log directories. Automatic creation of `POSCAR.bak` has been removed.
+- The coupled runner **assigns one shared number per calculation** and uses it for both numbered init selection and the archive path passed to the engine. As in the version immediately before the VASP split, consecutive calculations with the same engine still advance the number. With no history, numbering starts at `0`. Otherwise it continues from the highest `logN_rmc` or `logN_dft` number and follows the existing padding width.
+- `restart` and numbering now recognize the same log directories, fixing incorrect stage selection. If the latest stage is RMC, the next stage is VASP. If it is DFT, the next stage is RMC. The next stage uses the current structure in the working directory. [Normal start and restart guide](docs/en/tutorials/rmc_dft.md)
+- `rmc_dft` now transfers the RMC CFG to `POSCAR` for the next VASP run, then converts `CONTCAR` back to CFG for the next RMC run. Equivalent Direct and Cartesian inputs yield the same CFG coordinates.
+- Restored the pre-split sequence. RMC transfers CFG to POSCAR immediately after archiving, before reading HST. VASP converts CONTCAR to CFG after archiving and saving the relaxed structure, before logging the end of the stage.
+- The Ctrl+C handoff waits for the RMC subprocess to stop, archives the results, then builds the next `POSCAR` from the working CFG so VASP can resume with the updated structure. This applies to both standard and manual runs.
+- The standard and manual runners retain numbered init selection and rereading immediately before execution. The restored launcher comments explain how to add an init for an upcoming stage, use `CONTINUE_NUMBERED_INIT`, and prepare input for restart. [Manual sequence guide](docs/en/tutorials/rmc_dft_sequence.md)
+- This release requires `rmc-util>=0.2.0` and `vasp-util>=0.1.0`. The standard and manual runners default to fixed format for new DAT files. They detect the format of an existing DAT when it is reused, and the init script can select the format explicitly. Sphinx reads the release number from `pyproject.toml`, and the Pages build installs dependencies needed for the API reference. The bundled PBS examples can start the installed runner and still support the original local launcher.
+
+### Comparison with the examples immediately before the VASP split
+
+- Compared against the standard and manual launch examples from v0.7.10 (`b4123ac`). The log sequence and selected init matched for standard alternation, consecutive runs of the same engine in a manual sequence, and continuation from manual to standard execution. An init added for an upcoming stage and an edit to an active init both took effect on the next relevant load.
+- The intentional changes align restart with archive numbering, stop on RMC or structure-transfer failures, and wait for the solver to exit before archiving the interrupted stage's CFG. For manual restart, remove completed entries from the sequence and start it at the next log number. The default archive lists still omit numbered init source files.
+- With a mock subprocess that wrote its CFG after SIGINT, both launchers archived the updated CFG in `log08_rmc` and used that structure to resume VASP in `log09_dft`. The production solvers and PBS were outside this check.
 
 ## v0.7.14 — 2026-11-26
 

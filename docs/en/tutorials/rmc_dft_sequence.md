@@ -9,7 +9,7 @@
 
 Use `rmc_dft install run` to copy `config.yml` and the sequence template. Prepare the numbered init files and inputs, then run `python -m rmc_dft.runners.rmc_vasp_script_sequence` from the working directory.
 
-> Applies to: **rmc_dft v0.7.15 and later**
+> Applies to: **rmc_dft v0.8.0 and later**
 >
 > This tutorial explains how to use `rmc_vasp_script_sequence.py` to specify the execution order of RMC and VASP runs explicitly by shared sequence number.
 
@@ -253,6 +253,8 @@ In this case, the continuation state of that VASP initialization file is carried
 
 ## 10. Dynamic Changes During a Sequence
 
+`manual_sequence` and `continue_rmc_dft` are read once at startup. Change the list for the next launch if a different order is needed. Each referenced init is read just before its stage. You can add or edit the init for an upcoming list entry before it is loaded. Each entry is checked against the actual next log number. With `restart`, the manual runner still processes the list from its beginning and does not skip entries that already ran.
+
 A numbered initialization file that remains active is reloaded from disk for each run.
 
 Therefore, even when:
@@ -264,6 +266,14 @@ CONTINUE_NUMBERED_INIT = True
 is set, you can edit the active `rmc_init_5.py` during execution.
 
 The changes take effect the next time that initialization file is used.
+
+### Running VASP after an RMC interruption
+
+Check the CFG archived in `log08_rmc` and the working `POSCAR`. Remove completed entries and start `manual_sequence` with `"rmc_vasp_init_9.py"`. Place that init file in the working directory and run:
+
+```bash
+python -m rmc_dft.runners.rmc_vasp_script_sequence restart
+```
 
 ## 11. Example: Gradual RMC Convergence Followed by DFT
 

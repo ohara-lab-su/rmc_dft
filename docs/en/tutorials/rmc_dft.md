@@ -9,7 +9,7 @@
 
 Use `rmc_dft install run` to copy the combined configuration. Execution is provided by the installed `rmc_dft.runners` package. Keep the configuration, simulation inputs, and any init files in the working directory.
 
-> Applies to: **rmc_dft v0.7.15 and later**
+> Applies to: **rmc_dft v0.8.0 and later**
 >
 > This tutorial describes the standard automated RMC → VASP → RMC → VASP ... workflow using `rmc_vasp_script.py`, including the use of `rmc_init_N.py` and `rmc_vasp_init_N.py`.
 
@@ -36,9 +36,11 @@ DFT(VASP)
 
 The structure obtained from RMC is passed to VASP, and the structure obtained from VASP is returned to the next RMC calculation.
 
+The standard and manual scripts call `rmc_dft.runners.run_rmc()` and `rmc_dft.runners.run_vasp()`. RMC archives through `RmcPot.postprocess()` and `RmcPotLog.backup_result()`. VASP archives through `Vasp.postprocess(log_dir=...)`, `Vasp.backup()`, and `VaspLog.backup_result()`. Each stage archives its files before converting the structure for the next calculation.
+
 ## 2. Shared Sequence Numbers
 
-In v0.6.13, RMC and DFT log directories use **one shared sequence of numbers**.
+RMC and DFT use **one shared sequence number per calculation**, including when two or more consecutive stages use the same engine.
 
 For example:
 
@@ -51,9 +53,9 @@ log4_rmc
 log5_dft
 ```
 
-There are no separate RMC and DFT counters.
+The runner increments the highest number in `logN_rmc` and `logN_dft` directories at the top level of the working directory. Without history it starts at 0. Display padding follows the widest existing log number and grows as needed. For example, an RMC stage after `log07_dft` uses `log08_rmc` and looks for `rmc_init_8.py`. The runner passes the resulting archive path to the engine.
 
-The current sequence number is determined by `next_log_dir_name()`.
+Version 0.4.11 introduced stage-by-stage numbering in place of paired RMC and DFT numbers. A normal start also continues numbering from existing logs, while starting the calculation from `POSCAR0`.
 
 ## 3. Normal Start
 
@@ -77,6 +79,14 @@ Execution then begins with RMC.
 
 For a fresh run, generate the DAT file in the working directory's `rmc_init.py`. Fixed format is the default. To reuse a DAT file or use free format for a feature such as SNC/Qn, select it explicitly in the init script.
 
+The bundled PBS examples `job_hpcs2024_node1.sh` and `job_hpcs2024_node2.sh` run the local `rmc_vasp_script.py` if present. Otherwise they launch the installed module with `python -m rmc_dft.runners.rmc_vasp_script`. Both commands accept `restart` as shown in the next section.
+
+Use the existing conversion script to create a CFG from a Cartesian POSCAR. It reads Cartesian coordinates directly, and the second argument is the output basename.
+
+```bash
+python conv_poscar2cfg.py input.vasp aaa
+```
+
 ## 4. Restart
 
 Restart with:
@@ -85,7 +95,15 @@ Restart with:
 python -m rmc_dft.runners.rmc_vasp_script restart
 ```
 
-The script examines existing `logN_rmc` / `logN_dft` directories to determine the next sequence number and whether to resume with RMC or VASP.
+After a latest `logN_rmc`, the next stage is VASP. After a latest `logN_dft`, it is RMC. Restart uses the names to select a stage and does not restore files from the archives. Check the working-directory `POSCAR` before resuming with VASP, or the current CFG and other inputs before resuming with RMC.
+
+When Ctrl+C interrupts RMC in a coupled run, the runner waits for the solver to exit and for archiving, then updates the working-directory `POSCAR` from the current CFG if that stage archived a CFG. If conversion fails, the runner logs a warning. Check the working structure before restarting.
+
+For example, after stopping at `log08_rmc`, check that the archive contains the updated CFG and that the working `POSCAR` reflects that structure. Restart then runs VASP in `log09_dft` and loads `rmc_vasp_init_9.py` if present. The presence of a CFG alone does not prove that the solver updated it; check the structure if the final write is uncertain.
+
+A coupled run stops if RMC, VASP, or a structure handoff fails. Before restarting, check the failed step and prepare the structure and inputs for the next calculation in the working directory.
+
+A log name does not prove the stage finished. For example, RMC also archives on interruption. Restart uses the same directory filter as numbering: top-level directories named `logN_rmc` or `logN_dft`. Old histories with the same number for RMC and DFT can still make stage selection ambiguous.
 
 Restarting does not disable initialization files. The same initialization-file selection rules apply as in normal execution.
 
@@ -209,7 +227,9 @@ runpy.run_path(...)
 
 Therefore, editing `rmc_init_4.py` during execution changes the settings used for the next RMC run.
 
-The same behavior applies on the VASP side.
+The same rule applies to VASP. Add a future numbered init before its stage loads it. A stage already in progress uses the conditions it has loaded. Added or edited files take effect when the selected init is loaded next. A new numbered init takes precedence over one being reused. After restarting the process, selection begins with the standard name and switches to the file for the next number if it exists.
+
+Archives contain the generated DAT or INCAR. The standard backup lists do not include numbered init source files, so preserve the chosen init separately when you need to reproduce the run.
 
 ## 9. RMC and VASP Initialization
 
@@ -233,6 +253,8 @@ Existing input files are used as the initial state when present.
 
 The presence of an existing input file does not disable initialization.
 
+Standard startup and manual continuation use the same alternating loop. On restart, `max_rmc_dft_loop` sets the number of loops to run independently of the log number.
+
 ## 10. Transferring Structures from RMC to VASP
 
 After RMC completes:
@@ -245,7 +267,7 @@ copies the VASP-format structure obtained from RMC to `POSCAR` for the next VASP
 
 ## 11. Transferring Structures from VASP to RMC
 
-VASP's `postprocess()` processes the calculated structure into a form usable by the next RMC run.
+VASP's `postprocess()` archives the VASP results. RMC_DFT then converts CONTCAR to the CFG used by the next RMC run.
 
 Repeating these transfers enables alternating RMC and DFT calculations.
 

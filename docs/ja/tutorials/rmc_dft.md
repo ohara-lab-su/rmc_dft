@@ -9,7 +9,7 @@
 
 `rmc_dft install run` で統合設定を配置します。実行処理はパッケージ内の `rmc_dft.runners` にあり、作業ディレクトリに用意するファイルは設定、計算入力、必要な init です。
 
-> 対象: **rmc_dft v0.7.15 以降**
+> 対象: **rmc_dft v0.8.0 以降**
 >
 > `rmc_vasp_script.py` による通常の RMC → VASP → RMC → VASP ... の自動実行と、`rmc_init_N.py` / `rmc_vasp_init_N.py` の使い方を説明します。
 
@@ -38,9 +38,11 @@ DFT(VASP)
 
 RMCで得た構造をVASPへ渡し、VASPで得た構造を次のRMCへ戻します。
 
+通常・手動のスクリプトは `rmc_dft.runners.run_rmc()` と `rmc_dft.runners.run_vasp()` を呼びます。RMC の退避は `RmcPot.postprocess()` から `RmcPotLog.backup_result()` を呼び、VASP の退避は `Vasp.postprocess(log_dir=...)` から `Vasp.backup()` を経由して `VaspLog.backup_result()` を呼びます。どちらも退避が終わってから次の計算に渡す構造を変換します。
+
 ## 2. 通し番号
 
-v0.6.13 では RMC と DFT のログ番号は**共通の通し番号**です。
+RMC と DFT は、計算1回ごとに **共通の通し番号** を1つ進めます。同じ種類の計算を連続しても同じ規則です。
 
 例えば、
 
@@ -55,9 +57,9 @@ log5_dft
 
 のように進みます。
 
-RMC用カウンターとDFT用カウンターを別々に持つ方式ではありません。
+作業ディレクトリ直下の `logN_rmc` と `logN_dft` の最大番号に1を加えます。履歴がなければ0から始めます。表示は既存の最も広いゼロ埋め幅に揃え、必要な桁数まで拡張します。例えば `log07_dft` の次に RMC を実行すると `log08_rmc` になり、対応する init は `rmc_init_8.py` です。runner が決めた退避先をエンジンに渡します。
 
-現在の番号は `next_log_dir_name()` から決定されます。
+v0.4.11 で、RMC と DFT のペアに同じ番号を付ける方式から、段階ごとの通し番号に変わりました。通常起動も既存ログに続けて採番します。計算自体は `POSCAR0` から始めます。
 
 ## 3. 通常開始
 
@@ -83,6 +85,14 @@ POSCAR0
 
 新規計算用の DAT は作業ディレクトリの `rmc_init.py` で生成します。通常は固定形式を使います。既存 DAT の再利用や、SNC/Qn などで自由形式が必要な場合は init で明示します。
 
+同梱の PBS 例 `job_hpcs2024_node1.sh` と `job_hpcs2024_node2.sh` は、作業ディレクトリに `rmc_vasp_script.py` があればそのファイルを実行し、なければ `python -m rmc_dft.runners.rmc_vasp_script` でインストール済みの runner を起動します。どちらも次節の `restart` を指定できます。
+
+Cartesian の POSCAR から CFG を個別に作る場合は、既存の変換スクリプトを使います。Direct の POSCAR に書き直す中間工程は不要です。第 2 引数は出力の基底名です。
+
+```bash
+python conv_poscar2cfg.py input.vasp aaa
+```
+
 ## 4. restart
 
 restart は、
@@ -93,7 +103,15 @@ python -m rmc_dft.runners.rmc_vasp_script restart
 
 です。
 
-既存の `logN_rmc` / `logN_dft` を調べ、次に実行すべき通し番号とRMC/VASPのどちらから再開するかを決定します。
+最新の名前が `logN_rmc` なら次は VASP、`logN_dft` なら次は RMC です。ログは再開段階の判定に使います。restart は過去の退避先からファイルを復元しないため、VASP から再開する場合は作業ディレクトリの `POSCAR`、RMC から再開する場合は現在の CFG と必要な入力を確認してください。
+
+連成中の RMC を Ctrl+C で止めると、RMC 本体の終了と退避を待ち、その回に退避した CFG がある場合は作業ディレクトリの CFG から次回用の `POSCAR` を作ります。変換に失敗した場合は警告を記録します。再開前に作業ディレクトリの構造を確認してください。
+
+例えば `log08_rmc` までで中断した場合、更新済み CFG がその退避先にあり、作業用 `POSCAR` がその構造に対応していることを確認します。再開すると VASP を `log09_dft` で実行し、`rmc_vasp_init_9.py` があれば読み込みます。CFG の存在は構造が実際に更新されたことの確認にはならないため、更新を確認できない場合は再開前に構造を確認してください。
+
+RMC・VASP の実行や構造の受け渡しに失敗すると、連成はその回で停止します。再開するときは、失敗した処理を確認し、作業ディレクトリに次の計算で使う構造と入力を用意してください。
+
+ログ名は計算完了の証明にはなりません。たとえば RMC は中断時にも退避します。再開判定は採番と同じく、作業ディレクトリ直下の `logN_rmc` と `logN_dft` に一致するディレクトリだけを対象にします。同じ番号の RMC と DFT が混在する旧形式では、意図した再開段階を名前だけで特定できない場合があります。
 
 restartだから init を無効にする、という特別な扱いはしません。
 
@@ -227,7 +245,9 @@ runpy.run_path(...)
 
 したがって、計算実行中に `rmc_init_4.py` を編集すると、次のRMC runでは編集後の内容が使用されます。
 
-これはVASP側も同じです。
+VASP 側も同じです。将来の番号に対応する init は、その段階の init 読込前に追加できます。実行中の段階には読み込み済みの条件が適用され、追加・編集は対象ファイルが次に読み込まれたときに反映されます。新しい番号付き init があれば、継続中の init より優先されます。プロセスを再起動したときは、基本名から選択を始め、次の番号に対応するファイルがあればそちらを使います。
+
+退避先には生成後の DAT や INCAR が保存されます。標準の退避対象に番号付き init 自体は含まれないため、同じ条件を再現する際は使った init を作業側で保管してください。
 
 ## 9. RMC init と VASP init
 
@@ -251,6 +271,8 @@ vasp_incar.init()
 
 initは既存入力を理由に無効化されません。
 
+通常起動と手動シーケンスの継続は同じ交互実行ループを使います。再開後のループ回数は、起点のログ番号と独立して `max_rmc_dft_loop` で指定します。
+
 ## 10. RMCからVASPへの構造受け渡し
 
 RMC終了後、
@@ -263,7 +285,7 @@ shutil.copy(f"{config.cfg_name}.vasp", "POSCAR")
 
 ## 11. VASPからRMCへの構造受け渡し
 
-VASPの `postprocess()` により、VASP計算後の構造が次のRMCで使用できる形へ処理されます。
+VASP の `postprocess()` が VASP の出力を退避した後、RMC_DFT が CONTCAR を次の RMC 用の CFG に変換します。
 
 この繰り返しによってRMCとDFTを交互に実行します。
 

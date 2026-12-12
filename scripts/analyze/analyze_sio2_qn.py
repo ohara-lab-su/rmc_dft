@@ -11,7 +11,7 @@ CSV、TOP、FNC などのファイルは生成せず、解析結果だけを標�
 
 from pathlib import Path
 
-from rmc_dft import RmcPot, RmcPotLog
+from rmc_util.util.cfg2poscar import cfg2poscar
 from rmc_dft.rmc_pot.rmc_pot_dat import RmcPotDat
 from rmc_dft.rmc_pot.rmc_pot_snc import RmcPotSnc
 
@@ -36,7 +36,7 @@ from x_logger import XLogger
 #     3. aaa.vasp
 #     4. aaa.cfg
 #
-# aaa.cfgだけが存在する場合は、RmcPot.cfg2poscar()を直接使用して
+# aaa.cfgだけが存在する場合は、cfg2poscar()を使用して
 # aaa.vaspへ変換してから解析する。
 CONTCAR_PATH = Path("CONTCAR")
 POSCAR_PATH = Path("POSCAR")
@@ -233,15 +233,14 @@ def load_qn_config_from_dat(dat_path: Path) -> dict:
 def convert_cfg_to_poscar() -> Path:
     """aaa.cfgをaaa.vaspへ変換する。
 
-    ``conv_cfg2poscar.py aaa Si,O`` と同じ処理を、このスクリプト内で
-    直接実行する。
+    CFG を VASP 形式に変換し、生成した名前付きファイルを直接解析する。
 
     Returns:
         生成されたaaa.vaspのパス。
 
     Raises:
         RuntimeError:
-            RmcPot.cfg2poscar()の実行後もaaa.vaspが生成されなかった場合。
+            cfg2poscar()の実行後もaaa.vaspが生成されなかった場合。
     """
     cfg_name = CFG_PATH.stem
 
@@ -249,19 +248,13 @@ def convert_cfg_to_poscar() -> Path:
         log_level="debug",
         logger_name="analyze_sio2_qn",
     )
-    rmc_log = RmcPotLog(
-        cfg_name=cfg_name,
-        logger=logger,
-    )
-    rmc = RmcPot(
-        rmc_log=rmc_log,
-        cfg_name=cfg_name,
-        logger=logger,
-    )
-    rmc.cfg2poscar(
+    logger.info(f"== cfg2poscar({cfg_name}.cfg)")
+    if not cfg2poscar(
         cfg_name=cfg_name,
         element_info=ELEMENT_INFO,
-    )
+        logger=logger,
+    ):
+        raise RuntimeError(f"Cannot convert {cfg_name}.cfg to VASP format.")
 
     generated_poscar_path = Path("%s.vasp" % cfg_name)
 

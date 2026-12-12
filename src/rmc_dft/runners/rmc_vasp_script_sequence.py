@@ -10,7 +10,6 @@ K.NAKADA, kengo.nakada@gmail.com
 from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
 import os
 import sys
-import shutil
 import subprocess
 import runpy
 import re
@@ -29,7 +28,6 @@ from vasp_util import (
     VaspPotcarBuilder,
     VaspLog,
 )
-from vasp_util.runners import run_vasp
 
 # ----- rmc-util
 from rmc_util import (
@@ -40,13 +38,16 @@ from rmc_util import (
     RmcPotHst,
     RmcPotPpcf,
 )
-from rmc_util.runners import run_rmc
-from rmc_util.util import poscar2cfg, contcar2cfg
 
 # ----- rmc-DFT
-from rmc_dft import Config
+from rmc_dft.config import Config
+from rmc_dft.runners.run_rmc import run_rmc
+from rmc_dft.runners.run_vasp import run_vasp
+from rmc_dft.runners.rmc_vasp_script import (
+    _run_rmc_vasp_script_loop,
+    _start_rmc_vasp_script,
+)
 from rmc_dft.util import next_log_dir_name as next_log_dir_name
-from rmc_dft.util import check_restart_rmc_vasp as check_restart_rmc_vasp
 
 from x_logger import XLogger
 
@@ -55,47 +56,45 @@ def rmc_vasp_script_sequence(
     logger,
     config,
 ):
+    """起動時に指定された順序で、番号付き init を使って計算する。
+
+    実行順は起動時に読み、各 init は実行段階の直前に読み込む。
+    指定番号が次の共有ログ番号に合わない場合は停止する。
+    continue_rmc_dft が真の場合は手動シーケンス後に RMC から通常実行へ移る。
+    Ctrl+C 後に restart する場合は完了済みの項目をリストから外し、
+    次の通し番号に対応する init を先頭に置く。
+    """
     max_rmc_dft_loop = config.max_rmc_dft_loop
     logger.info(f"max_rmc_dft_loop: {max_rmc_dft_loop}")
 
     #####################################################
     # 起動モード
     #   引数なし        → 通常開始
+    #                     POSCAR0 を基に RMC から開始する。
+    #     python -m rmc_dft.runners.rmc_vasp_script_sequence
     #   restart 指定    → restart
-    #                     rmc_vasp_script.py restart
+    #                     作業ディレクトリとログ履歴を使って再開する。
+    #     python -m rmc_dft.runners.rmc_vasp_script_sequence restart
     #####################################################
-    # どちらかを選ぶ
 
-    if len(sys.argv) >= 2 and sys.argv[1] == "restart":
-        # ---------------------------
-        # Restart する場合
-        #   (RMC からスタートするときは aaa.cfg がある前提)
-        #
-        logger.info("[MODE] restart")
-        start_loop, start_mode = check_restart_rmc_vasp(logger=logger)
-
-    else:
-        # ---------------------------
-        # 初期から始める、初期POSCAR 作成 (POSCAR0 からコピーして、全てを始める)1
-        #
-        logger.info("[MODE] normal start")
-
-        shutil.copy(f"POSCAR0", "POSCAR")
-        # 初期CFG 作成 (POSCAR to CFG)
-        poscar2cfg(cfg_name=config.cfg_name)
-        start_loop = 0
-        start_mode = "RMC"
+    start_loop, start_mode = _start_rmc_vasp_script(logger, config)
 
     #####################################################
     # sys.exit()  # コメントアウトしないとプログラムを止める
 
+    # 手動シーケンスの順序は設定ファイルで指定する。通常ループの最終段階を変更する例：
+    # stop_mode = "RMC"
     # RMC で止めるか、VASP で止めるか？
     stop_mode = "VASP"
 
-    # 1. RMC 関連インスタンスは RMC-DFT loop で毎回作った方がハンドリングしやすいのでここでは作らん
+    # RMC の実行インスタンスは各 run の runner に任せる。
+    # ここでは各段階の init が使う DAT オブジェクトを用意する。
 
     # 新規 DAT の既定は固定形式。自由形式が必要な機能は作業側の init で選ぶ。
     # 既存 DAT を開く場合は、そのファイルの形式を引き継ぐ。
+    # 自由形式で高度な幾何拘束を使う例では、RMC_POT 実行バイナリの
+    # _ADVANCED_GEOM_CONST が有効であることを確認する。
+    # make AGC=0  # Qn / SNC を使う RMC_POT のビルド例。
     rmc_dat = RmcPotDat(
         config=config,
         logger=logger,
@@ -115,7 +114,8 @@ def rmc_vasp_script_sequence(
     #####################################################
     # 手動シーケンス設定
     #
-    # 普段編集するのは rmc_vasp_sequence.py のみ。
+    # 実行順は rmc_vasp_script_sequence_dat.py で設定し、起動時に一度読む。
+    # restart 時もリストは先頭から確認するため、次の番号から並べる。
     #####################################################
     sequence_namespace = runpy.run_path("rmc_vasp_script_sequence_dat.py")
     manual_sequence = sequence_namespace["manual_sequence"]
@@ -128,7 +128,7 @@ def rmc_vasp_script_sequence(
         if rmc_match:
             expected_msg = int(rmc_match.group(1))
 
-            # 現行 RMC と同じ採番規則を使う
+            # RMC と VASP で共通の次番号を、リストの RMC init と照合する。
             log_dir_rmc = next_log_dir_name("rmc")
             msg_rmc = int(log_dir_rmc.split("_")[0].replace("log", ""))
 
@@ -158,17 +158,17 @@ def rmc_vasp_script_sequence(
             subprocess.run(["sleep", "5"], check=True)
             subprocess.run(["ls", "-la", "./"], check=True)
 
-            # run_rmc() 側の既存のログ自動採番をそのまま使う
-            run_rmc(
+            # ここで決めたログ名を渡し、RMC 側で同じ場所へ退避する。
+            # 次回の DFT の初期構造ファイルは RMC の退避直後に作る。
+            run_ok = run_rmc(
                 config=config,
                 rmc_dat=rmc_dat,
-                auto_converge=False,
                 msg=f"{msg_rmc}",
                 logger=logger,
+                log_dir_rmc=log_dir_rmc,
             )
-
-            # 次回の DFT の初期構造ファイル
-            shutil.copy(f"{config.cfg_name}.vasp", "POSCAR")
+            if not run_ok:
+                raise RuntimeError(f"RMC_POT execution failed: {log_dir_rmc}")
 
             # 富岳対応 (キャッシュ対策)
             subprocess.run(["sleep", "5"], check=True)
@@ -177,7 +177,7 @@ def rmc_vasp_script_sequence(
         elif vasp_match:
             expected_msg = int(vasp_match.group(1))
 
-            # 現行 VASP と同じ採番規則を使う
+            # VASP も同じ通し番号で照合する。直前の段階が VASP でも規則は同じ。
             log_dir_vasp = next_log_dir_name("dft")
             msg_vasp = int(log_dir_vasp.split("_")[0].replace("log", ""))
 
@@ -208,12 +208,12 @@ def rmc_vasp_script_sequence(
             subprocess.run(["sleep", "5"], check=True)
             subprocess.run(["ls", "-la", "./"], check=True)
 
-            # run_vasp() 側の既存のログ自動採番をそのまま使う
+            # 番号付き init に対応するログ名を渡し、VASP 側で退避する。
             run_vasp(
                 config=config,
                 vasp_log=vasp_log,
                 vasp_incar=vasp_incar,
-                postprocess_mode=True,
+                log_dir_vasp=log_dir_vasp,
                 msg=f"{msg_vasp}",
                 logger=logger,
             )
@@ -240,133 +240,20 @@ def rmc_vasp_script_sequence(
     logger.info("[SEQUENCE] continue_rmc_dft = True: continue normal RMC-DFT")
     start_mode = "RMC"
 
-    i = 0
-    for i in range(start_loop, start_loop + max_rmc_dft_loop):
-        # for i in range(start_loop, max_rmc_dft_loop):
-        # ------------------- RMC ------------------------
-        if start_mode == "RMC":
-
-            # msg の連番番号を作る
-            log_dir_rmc = next_log_dir_name("rmc")
-            msg_rmc = int(log_dir_rmc.split("_")[0].replace("log", ""))
-
-            # ----------------------------------------------------------------
-            # RMC のパラメーターを作る
-            # 現在 run の番号付き init があれば使用する。
-            # 無ければ、現在選択中の init を毎回ファイルから再読込する。
-            numbered_rmc_init_file = f"rmc_init_{msg_rmc}.py"
-            if os.path.isfile(numbered_rmc_init_file):
-                rmc_init_file = numbered_rmc_init_file
-
-            if os.path.isfile(rmc_init_file):
-                rmc_init_namespace = runpy.run_path(rmc_init_file)
-                rmc_init_namespace["run_rmc_init"](
-                    config=config,
-                    rmc_dat=rmc_dat,
-                    logger=logger,
-                )
-
-                if rmc_init_file != "rmc_init.py":
-                    if not rmc_init_namespace.get("CONTINUE_NUMBERED_INIT", False):
-                        rmc_init_file = "rmc_init.py"
-            # ----------------------------------------------------------------
-
-            # 富岳対応 (キャッシュ対策)
-            subprocess.run(["sleep", "5"], check=True)
-            subprocess.run(["ls", "-la", "./"], check=True)
-
-            # 保存フォルダ名はそれぞれの run_rmc 内部で決まる
-            run_rmc(
-                config=config,
-                rmc_dat=rmc_dat,
-                auto_converge=False,
-                msg=f"{msg_rmc}",
-                logger=logger,
-            )
-            # 次回のDFTの初期構造ファイル
-            shutil.copy(f"{config.cfg_name}.vasp", "POSCAR")
-
-            # 富岳対応 (キャッシュ対策)
-            subprocess.run(["sleep", "5"], check=True)
-            subprocess.run(["ls", "-la", "./"], check=True)
-
-            # STOP mode が RMC のときに RMC で止める
-            if (i == max_rmc_dft_loop - 1) and (stop_mode == "RMC"):
-                break
-
-            start_mode = "VASP"
-
-        logger.info("")
-        logger.info("=====================")
-        logger.info("=====================")
-        logger.info("")
-
-        # ------------------- DFT ------------------------
-        if start_mode == "VASP":
-
-            # 富岳対応 (キャッシュ対策)
-            subprocess.run(["sleep", "5"], check=True)
-            subprocess.run(["ls", "-la", "./"], check=True)
-
-            # msg の連番番号を作る
-            log_dir_vasp = next_log_dir_name("dft")
-            msg_vasp = int(log_dir_vasp.split("_")[0].replace("log", ""))
-
-            # ----------------------------------------------------------------
-            # VASP のパラメーターを作る
-            # 現在 run の番号付き init があれば使用する。
-            # 無ければ、現在選択中の init を毎回ファイルから再読込する。
-            numbered_vasp_init_file = f"rmc_vasp_init_{msg_vasp}.py"
-            if os.path.isfile(numbered_vasp_init_file):
-                rmc_vasp_init_file = numbered_vasp_init_file
-
-            if os.path.isfile(rmc_vasp_init_file):
-                rmc_vasp_init_namespace = runpy.run_path(rmc_vasp_init_file)
-                rmc_vasp_init_namespace["run_vasp_init"](
-                    config,
-                    vasp_incar=vasp_incar,
-                    vasp_kpoints=vasp_kpoints,
-                    logger=logger,
-                )
-
-                if rmc_vasp_init_file != "rmc_vasp_init.py":
-                    if not rmc_vasp_init_namespace.get(
-                        "CONTINUE_NUMBERED_INIT",
-                        False,
-                    ):
-                        rmc_vasp_init_file = "rmc_vasp_init.py"
-            # ----------------------------------------------------------------
-
-            # 保存フォルダ名はそれぞれの run_vasp 内部で決まる
-            run_vasp(
-                config=config,
-                vasp_log=vasp_log,
-                vasp_incar=vasp_incar,
-                postprocess_mode=True,
-                msg=f"{msg_vasp}",
-                logger=logger,
-            )
-
-            # ----- make aaa.top -----------------
-            # builder = QnNetworkBuilder.from_poscar(
-            #     poscar_name=f"{config.cfg_name}.vasp",
-            #     # config_name=f"{config.cfg_name}.json",
-            #     config_name=f"qn_config.json",
-            # )
-            # builder.write_all(f"{config.cfg_name}")
-            # shutil.copyfile(f"{config.cfg_name}_rmc_fnc3.fnc", f"{config.cfg_name}.fnc")
-            # shutil.copyfile(f"{config.cfg_name}_rmc_unit.top", f"{config.cfg_name}.top")
-            # ------------------------------------
-
-            # 富岳対応 (キャッシュ対策)
-            subprocess.run(["sleep", "5"], check=True)
-            subprocess.run(["ls", "-la", "./"], check=True)
-
-            # STOP mode が VASP のときに VASP で止める
-            if (i == max_rmc_dft_loop - 1) and (stop_mode == "VASP"):
-                break
-
-            start_mode = "RMC"
+    _run_rmc_vasp_script_loop(
+        logger,
+        config,
+        start_loop=start_loop,
+        max_rmc_dft_loop=max_rmc_dft_loop,
+        start_mode=start_mode,
+        stop_mode=stop_mode,
+        rmc_dat=rmc_dat,
+        vasp_log=vasp_log,
+        vasp_incar=vasp_incar,
+        vasp_kpoints=vasp_kpoints,
+        rmc_init_file=rmc_init_file,
+        rmc_vasp_init_file=rmc_vasp_init_file,
+    )
 
 
 if __name__ == "__main__":

@@ -42,14 +42,14 @@ The standalone RMC plotting scripts `plot_fit.py`, `plot_hst.py`, `plot_ppcf.py`
 ## Preparing and running a combined calculation
 
 1. Run `rmc_dft install run`. In the copied `config.yml`, set the structure name, experimental data, executable paths, and VASP execution mode. For a fresh run, prepare `POSCAR0`, the RMC experimental data, and VASP's INCAR, KPOINTS, and POTCAR.
-2. For a fresh run, generate the DAT file with `run_rmc_init()` in `rmc_init.py`. Starting with v0.7.15, the standard and manual runners default to fixed format for new DAT files. To reuse an existing DAT, select it explicitly in the init script. For SNC/Qn or another feature that requires free format, select that format and enable the corresponding settings. To configure VASP, supply `run_vasp_init()` in `rmc_vasp_init.py`. The `rmc_init.py` from `rmc_util` and `vasp_init.py` from `vasp_util` are starting points. Save the VASP file under the name the combined runner reads, `rmc_vasp_init.py`. The `scripts/run/` category supplies the shared configuration and sequence template. Prepare integration init files separately.
+2. For a fresh run, generate the DAT file with `run_rmc_init()` in `rmc_init.py`. The standard and manual runners default to fixed format for new DAT files. To reuse an existing DAT, select it explicitly in the init script. For SNC/Qn or another feature that requires free format, select that format and enable the corresponding settings. To configure VASP, supply `run_vasp_init()` in `rmc_vasp_init.py`. The `rmc_init.py` from `rmc_util` and `vasp_init.py` from `vasp_util` are starting points. Save the VASP file under the name the combined runner reads, `rmc_vasp_init.py`. The `scripts/run/` category supplies the shared configuration and sequence template. Prepare integration init files separately.
 3. Launch the runner from the working directory.
 
 ```bash
 python -m rmc_dft.runners.rmc_vasp_script
 ```
 
-The standard runner passes the RMC_POT result to VASP as `POSCAR` and uses the CFG generated during VASP postprocessing for the next RMC run. Results are saved in `logNN_rmc` and `logNN_dft`. Pass `restart` to the same module to select the next stage from the latest log name. Numbered init files (`rmc_init_N.py` and `rmc_vasp_init_N.py`) are read immediately before the matching run. Set `CONTINUE_NUMBERED_INIT` to keep those settings active in subsequent runs.
+The standard runner passes the RMC_POT result to VASP as `POSCAR` and converts VASP's CONTCAR to the CFG for the next RMC run. Results are saved in `logNN_rmc` and `logNN_dft`. Pass `restart` to the same module to select the next stage from the latest directory matching the numbering rule. Numbered init files (`rmc_init_N.py` and `rmc_vasp_init_N.py`) are read immediately before the matching run. Set `CONTINUE_NUMBERED_INIT` to keep those settings active in subsequent runs.
 
 For a manual sequence, edit `manual_sequence` and `continue_rmc_dft` in `rmc_vasp_script_sequence_dat.py`, then run `python -m rmc_dft.runners.rmc_vasp_script_sequence`. Prepare the referenced numbered init files in the working directory.
 

@@ -17,13 +17,17 @@
 | [`rmc_util`](https://ohara-lab-su.github.io/rmc_util/ja/) | RMC_POT の DAT・FNC・TOP 入力、単独実行、ログ・FIT・HST・PPCF 解析 |
 | [`vasp_util`](https://ohara-lab-su.github.io/vasp_util/ja/) | VASP の入力作成、単独実行と保存、POSCAR・OUTCAR・軌跡の読み取りと構造解析 |
 
-RMC_POT と VASP の機能は、元の `rmc_dft` から段階的に分離されました。新しいコードでは各機能を提供元から読み込みます。旧コード向けに残っている再公開は一部の名前だけに対応しています。
+RMC_POT と VASP の機能は、元の `rmc_dft` から段階的に分離されました。新しいコードでは各機能を提供元から読み込みます。分離前のクラスおよびサブモジュールは `rmc_dft.rmc_pot` と `rmc_dft.vasp` から参照できます。
 
 ```python
 from rmc_dft import Config, RmcDft
 from rmc_util import RmcPot, RmcPotDat
 from vasp_util import Vasp, VaspIncar, VaspPoscar
 ```
+
+VASP→CFG は `rmc_dft.util`、CFG→VASP は `rmc_util.util` が担当します。`poscar2cfg()` は `VaspPoscar` で POSCAR 形式を一度読み、Cartesian 指定のときは既存の座標変換で分率座標に揃えます。半格子への換算、座標の `2x − 1`、型順と CFG v3 の出力書式は、分離前のコードを `poscar2cfg()` 内で使います。逆方向の `rmc_util.util.cfg2poscar.cfg2poscar()` は、旧版と同じ一つの関数で CFG を読み、半格子と中心基準座標を換算し、VASP4／VASP5 の Direct 形式を名前付き `.vasp` に書きます。RMC-DFT の runner が、RMC の結果を退避した後、そのファイルを次の VASP 用 `POSCAR` に配置します。旧 `rmc_dft.rmc_pot` と `rmc_dft.vasp` は各パッケージのクラスと旧サブモジュールへの import を維持します。
+
+通常起動と手動シーケンスからの継続は同じ交互実行ループを使います。設定済み入力を使う従来の `RmcDft.run()` も、同じ runner に実行順と共通採番を委譲します。番号付き init と `restart` は通常・手動の起動入口で扱います。
 
 ## インストールとスクリプトの配置
 
@@ -49,15 +53,19 @@ rmc_dft install run
 python -m rmc_dft.runners.rmc_vasp_script
 ```
 
-通常 runner は RMC_POT の結果構造を `POSCAR` に渡し、VASP の後処理で生成した CFG を次の RMC に使います。結果は `logNN_rmc` と `logNN_dft` に保存されます。同じモジュールに `restart` を渡すと、最新のログ名から再開段階を選びます。番号付き init（`rmc_init_N.py`、`rmc_vasp_init_N.py`）は対応する run の直前に読み込まれ、`CONTINUE_NUMBERED_INIT` で後続 run への適用を指定できます。
+RMC_DFT の runner は RMC の CFG を次の VASP 用の `POSCAR` に渡し、VASP の `CONTCAR` を次の RMC 用の CFG に変換します。RMC_DFT が共通の通し番号を選び、RMC と VASP が各自の結果を `logNN_rmc` と `logNN_dft` に退避します。同じモジュールに `restart` を渡すと、採番対象の最新ログディレクトリ名から再開段階を選びます。番号付き init（`rmc_init_N.py`、`rmc_vasp_init_N.py`）は対応する run の直前に読み込まれ、`CONTINUE_NUMBERED_INIT` で後続 run への適用を指定できます。
 
 手動シーケンスでは `rmc_vasp_script_sequence_dat.py` の `manual_sequence` と `continue_rmc_dft` を編集し、`python -m rmc_dft.runners.rmc_vasp_script_sequence` で起動します。各番号付き init も作業ディレクトリに用意します。
 
+長時間の計算中に次回の条件を投入するには、次の通し番号に対応する init を対象段階の開始前に追加します。手動シーケンスは起動時に実行順を読み、各 init の内容は段階の直前に読みます。再開前には最新ログと次の段階に必要な作業ディレクトリの構造を確認してください。 [採番・再開・動的な入力切替](docs/ja/tutorials/rmc_dft.md)
+
 `RmcDft` クラスは交互実行の Python API です。上記 runner が番号付き init、restart、手動順序を管理します。設定できるバックエンドの実装は RMC_POT と VASP です。将来的には別の RMC コードや、機械学習ポテンシャルによる緩和を選択できる構成を目指しています。
+
+RMC を Ctrl+C で止めた場合は、その回の CFG の退避と作業用 `POSCAR` の更新を確認してから `restart` を指定します。例えば `log08_rmc` の次は `log09_dft` です。手動実行ではリストの先頭を `rmc_vasp_init_9.py` に変更して再開します。番号付き init のソースはログに自動で退避されません。
 
 ## 既存サンプルの利用
 
-一部の解析・制約生成例は移行途中です。`analyze/` の解析例や `check/check_rmc_*.py` には移動済みの旧 import、`make/make_analyze_qn.py` と `make/make_qn_fnc_top.py` には別途 `qn` モジュールへの参照が残っています。`job/` の PBS 例はクラスタ固有の設定と旧ローカル起動ファイルの指定を持つため、使用環境と現在の runner の起動方法に合わせて編集してください。
+一部の解析・制約生成例は移行途中です。`analyze/` と `check/check_rmc_*.py` は旧 RMC サブモジュールのパスを使えます。`make/make_analyze_qn.py` と `make/make_qn_fnc_top.py` には別途 `qn` モジュールへの参照が残っています。`job/` の PBS 例はクラスタ固有の設定を持ちます。作業ディレクトリに起動ファイルがあればそれを使い、なければインストール済みの `rmc_dft` runner を起動します。
 
 ## ドキュメント
 

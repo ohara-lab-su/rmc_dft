@@ -33,7 +33,7 @@ from rmc_util.rmc_pot_ppcf import RmcPotPpcf
 
 from rmc_dft.config import Config
 
-from vasp_util.util import poscar2cfg
+from rmc_dft.util.poscar2cfg import poscar2cfg
 from vasp_util.util import ensure_vasp5_format
 
 from rmc_dft.util import check_rmc_and_vasp

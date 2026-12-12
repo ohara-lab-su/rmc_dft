@@ -3,9 +3,20 @@
 K.NAKADA, kengo.nakada@gmail.com
 """
 
-from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
+from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence, Iterator
 import os
 import re
+
+
+def _iter_log_directories() -> Iterator[Tuple[str, str]]:
+    """採番と再開の対象になるログの数字部と計算種別を返す。"""
+    pattern = re.compile(r"log(\d+)_(rmc|dft)")
+    for name in os.listdir("."):
+        match = pattern.fullmatch(name)
+        if match is None:
+            continue
+        if os.path.isdir(name):
+            yield match.group(1), match.group(2)
 
 
 def next_log_dir_name(
@@ -49,23 +60,13 @@ def next_log_dir_name(
 
     Notes:
         - 走査対象はカレントディレクトリ直下のディレクトリ名のみ。
-        - 既存ログが存在しない場合、次番号は 1 とする。
+        - 既存ログが存在しない場合、次番号は 0 とする。
         - stage 自体の妥当性チェック（"rmc"/"dft" 以外の拒否）はここでは行わない。
     """
-    pattern = re.compile(r"^log(\d+)_((rmc)|(dft))$")
-
     max_index = -1
     max_width = 0
 
-    for name in os.listdir("."):
-        if not os.path.isdir(name):
-            continue
-
-        m = pattern.match(name)
-        if m is None:
-            continue
-
-        index_str = m.group(1)
+    for index_str, _ in _iter_log_directories():
         index_val = int(index_str)
 
         if index_val > max_index:
@@ -95,18 +96,16 @@ def find_next_log_index(
     prefix: str,
     max_loop: int,
 ) -> Tuple[int, int]:
-    """
-    RMC-DFT 用
+    """既存の名前 prefixNN から次のログ番号と表示桁数を求める。
 
-    既存 prefixNN から
-      - 次に使うインデックス(next_index)
-      - 桁数(digits)
-    を返す。
+    たとえば log0 から log9 があれば次は log10、log00 と log01 があれば次は log02。
 
-    例:
-      log0, log1, ... log9 → 次 log10（桁は1→2へ自動昇格）
-      log00, log01 → 次 log02
-      log09 → 次 log10（桁は2を維持）
+    Args:
+        prefix: 数値部分の前にある共通の文字列。
+        max_loop: 予定の最大ループ回数。表示に必要な最小桁数の計算に使う。
+
+    Returns:
+        次の整数番号と、既存ログおよび予定回数から決まる桁数の組。
     """
     max_idx = -1
     max_existing_digits = 1

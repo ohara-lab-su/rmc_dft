@@ -3,26 +3,27 @@
 K.NAKADA, kengo.nakada@gmail.com
 """
 
-import os
-from typing import Any, Dict, List, Optional, Union, Tuple, Callable, Sequence
+from typing import Optional, Sequence, Union
+
+# ------- RMC-DFT
+from rmc_dft.config import Config
+from rmc_dft.runners.rmc_vasp_script import _run_rmc_vasp_prepared, rmc_vasp_script
+from rmc_dft.runners.run_vasp import postprocess_vasp
+from rmc_dft.util.poscar2cfg import contcar2cfg, poscar2cfg, vasp2cfg
 
 # ------- RMC
-# from rmc_dft.rmc_pot import RmcPot, RmcPotLog
-from rmc_util.rmc_pot import RmcPot, RmcPotLog
-from rmc_util.util import poscar2cfg
-from rmc_util.util import ensure_vasp5_format
+from rmc_util.rmc_pot import RmcPot
+from rmc_util.rmc_pot_log import RmcPotLog
 
 # ----- DFT
-from rmc_dft.vasp import Vasp, VaspLog
-from rmc_dft.config import Config
-
-# from rmc_dft.util import poscar2cfg
-# from rmc_dft.util import ensure_vasp5_format
+from vasp_util.vasp import Vasp
+from vasp_util.vasp_log import VaspLog
 
 from x_logger import XLogger
 
 
 class RmcDft:
+    """RmcPot と Vasp を使い、CFG と POSCAR を受け渡して交互に実行する。"""
 
     def __init__(
         self,
@@ -100,25 +101,60 @@ class RmcDft:
         )
 
     def set_cfg_name(self, cfg_name: str):
+        """連成クラスとその設定で用いる CFG の基底名を更新する。
+
+        Args:
+            cfg_name: 新しい CFG の基底名。
+        """
         self._cfg_name: str = cfg_name
         self._config.cfg_name = cfg_name
 
     def set_max_rmc_dft_loop(self, max_rmc_dft_loop: int):
+        """交互実行の最大ループ回数をクラスと設定に反映する。
+
+        Args:
+            max_rmc_dft_loop: RMC と VASP を実行する最大ループ回数。
+        """
         self._max_rmc_dft_loop: int = max_rmc_dft_loop
         self._config.max_rmc_dft_loop = max_rmc_dft_loop
 
     def init(self, cfg_name: str):
         # self._dft.init(cfg_name)
         # self._rmc.init(cfg_name)
+        """従来の呼び出し用に初期化の入口を保持する。
+
+        現在は入力生成を行わない。各計算の設定は呼び出し側の init で行う。
+
+        Args:
+            cfg_name: 従来の引数。現在の処理では使わない。
+        """
         pass
 
     def preprocess(self):
         # self._dft.preprocess(cfg_name)
+        """Vasp.preprocess() に VASP の入力ファイル検査を委譲する。
+
+        Raises:
+            SystemExit: VASP に必要な入力ファイルがない場合。
+        """
         self._dft.preprocess()
 
     def postprocess(self):
         # self._dft.postprocess(cfg_name)
-        self._dft.postprocess()
+        """VASP の結果を退避して、次の RMC 用 CFG を作る。
+
+        設定の dft_log_dir に退避し、緩和構造の保存に成功してから CONTCAR を CFG に変換する。
+
+        Raises:
+            RuntimeError: VASP の後処理または CFG 変換が失敗した場合。
+        """
+        if not postprocess_vasp(
+            self._dft,
+            cfg_name=self._cfg_name,
+            log_dir=self._config.dft_log_dir,
+            logger=self._logger,
+        ):
+            raise RuntimeError("VASP postprocessing failed.")
 
     def run(
         self,
@@ -127,15 +163,21 @@ class RmcDft:
         *,
         logger: Optional[XLogger] = XLogger(),
     ):
-        """
+        """RMC と VASP を指定回数まで交互に実行する。
+
+        設定済みの入力を使う従来の入口。交互実行と通し番号は runner が管理する。
+        番号付き init と再開には通常・手動の起動スクリプトを使う。
+        RMC の CFG を VASP の POSCAR に、VASP の CONTCAR を次回の RMC の CFG に渡す。
 
         Args:
-            mode (str):
-            max_rmc_dft_loop:
-            logger (XLogger):
+            mode: Vasp.run() に渡す実行モード。既定値は local。
+            max_rmc_dft_loop: 実行する最大回数。省略するとインスタンス側の設定を使う。
+            logger: 従来の引数。実行ログはインスタンスのロガーへ出す。
 
-        Returns:
-
+        Raises:
+            ValueError: 最大ループ回数が設定されていない場合。
+            RuntimeError: 計算、VASP の後処理、または構造変換が失敗した場合。
+            KeyboardInterrupt: 計算が Ctrl+C で中断された場合。
         """
         self._logger.info(f"== run({mode})")
 
@@ -148,41 +190,15 @@ class RmcDft:
         self._config.max_rmc_dft_loop = max_rmc_dft_loop
         self._logger.info(f"max_rmc_dft_loop = {max_rmc_dft_loop}")
 
-        # コンストラクで Config() から cfg_name にとってくる形
-        cfg_name: str = self._cfg_name
-
-        digits: int = len(str(max_rmc_dft_loop - 1))
-
-        i = 0
-        for i in range(0, max_rmc_dft_loop):
-
-            log_rmc_dir = f"{self._config.rmc_log_dir}{str(i).zfill(digits)}"
-            log_dft_dir = f"{self._config.dft_log_dir}{str(i).zfill(digits)}"
-            # log_rmc_dir = f"log{str(i).zfill(digits)}"
-            # log_dft_dir = f"log{str(i).zfill(digits)}"
-
-            if not os.path.exists(log_dft_dir):
-                os.mkdir(log_dft_dir)
-
-            self._logger.info(f"== {self._rmc_code}{str(i)}, log_dir={log_rmc_dir}")
-            # self._rmc.run(cfg_name=cfg_name)
-            self._rmc.run()
-            self._rmc.postprocess(
-                log_dir=log_rmc_dir,  # loop での名前変更に対応
-                # cfg_name=cfg_name,
-                # element_info="label.txt",
-            )
-
-            self._logger.info(
-                f"== {self._dft_code}{str(i)}, mode={mode}, log_dir={log_dft_dir}"
-            )
-            self._dft.run(mode=mode)
-            self._dft.postprocess(
-                log_dir=log_dft_dir,  # loop での名前変更に対応
-                # cfg_name=cfg_name,
-            )
-            self._logger.info("loop end " + str(i))
-        self._logger.info("run end")
+        _run_rmc_vasp_prepared(
+            self._rmc,
+            self._dft,
+            cfg_name=self._cfg_name,
+            element_info=self._config.element_info,
+            mode=mode,
+            max_rmc_dft_loop=max_rmc_dft_loop,
+            logger=self._logger,
+        )
 
     @staticmethod
     def poscar2cfg(
@@ -190,8 +206,20 @@ class RmcDft:
         poscar_name: Optional[str] = None,
     ) -> bool:
         # CFG ファイルを作る
-        poscar2cfg(poscar_name=poscar_name, cfg_name=cfg_name)
-        return True
+        """POSCAR 形式の初期構造から、この計算の CFG を作る。
+
+        Args:
+            cfg_name: 出力ファイル <cfg_name>.cfg の基底名。
+            poscar_name: 入力ファイル名。省略すると POSCAR。
+
+        Returns:
+            CFG の書き出しに成功すると True、入力が見つからないか読み込めない場合は False。
+
+        Raises:
+            ValueError: 入力の格子、倍率、座標または原子数の記述が不正な場合。
+            OSError: 出力 CFG を開くか書くことができない場合。
+        """
+        return poscar2cfg(poscar_name=poscar_name, cfg_name=cfg_name)
 
 
 globals().update(
@@ -207,7 +235,7 @@ globals().update(
 if __name__ == "__main__":
     _logger = XLogger(log_level="debug", logger_name="rmc_vasp_run")
 
-    _config = Config()
+    _config = Config("config.yml")
     # rmc_dft = RmcDft(
     #     rmc_code="RmcPot",
     #     dft_code="Vasp",
@@ -216,11 +244,4 @@ if __name__ == "__main__":
     #     _logger=_logger,
     # )
 
-    rmc_dft = RmcDft(
-        config=_config,
-        logger=_logger,
-    )
-
-    # RMCの初期構造を POSCAR から作る
-    rmc_dft.init(cfg_name)
-    rmc_dft.run()
+    rmc_vasp_script(logger=_logger, config=_config)

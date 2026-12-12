@@ -25,6 +25,10 @@ from rmc_util import RmcPot, RmcPotDat
 from vasp_util import Vasp, VaspIncar, VaspPoscar
 ```
 
+VASP-to-CFG conversion lives in `rmc_dft.util` and CFG-to-VASP conversion in `rmc_util.util`. `poscar2cfg()` reads the POSCAR-format source once through `VaspPoscar`, which uses its existing coordinate conversion for Cartesian input. `poscar2cfg()` uses the pre-split half-cell and `2x − 1` coordinate conversions and preserves the atom-type order and CFG v3 output format. In the reverse direction, the original `rmc_util.util.cfg2poscar.cfg2poscar()` routine reads the CFG, converts the half-cell vectors and centered coordinates, and writes the named Direct-format VASP4 or VASP5 `.vasp` file. After archiving the RMC results, the RMC-DFT runner copies that file to `POSCAR` for the next VASP stage. The legacy `rmc_dft.rmc_pot` and `rmc_dft.vasp` namespaces keep the existing class and submodule import paths available.
+
+Standard startup and continuation from a manual sequence share the same alternating loop. The existing `RmcDft.run()` API accepts prepared inputs and delegates ordering and shared numbering to the same runner. Numbered init files and `restart` are handled by the standard and manual launchers.
+
 ## Installation and script setup
 
 Python 3.10 or later is required. Combined calculations also require separate RMC_POT and VASP installations.
@@ -49,15 +53,19 @@ The standalone RMC plotting scripts `plot_fit.py`, `plot_hst.py`, `plot_ppcf.py`
 python -m rmc_dft.runners.rmc_vasp_script
 ```
 
-The standard runner passes the RMC_POT result to VASP as `POSCAR` and uses the CFG generated during VASP postprocessing for the next RMC run. Results are saved in `logNN_rmc` and `logNN_dft`. Pass `restart` to the same module to select the next stage from the latest log name. Numbered init files (`rmc_init_N.py` and `rmc_vasp_init_N.py`) are read immediately before the matching run. Set `CONTINUE_NUMBERED_INIT` to keep those settings active in subsequent runs.
+The RMC_DFT runner converts the RMC CFG to `POSCAR` for VASP, then converts `CONTCAR` to CFG for the next RMC run. RMC_DFT assigns the shared sequence number, and each engine archives its results in `logNN_rmc` or `logNN_dft`. Pass `restart` to the same module to select the next stage from the latest directory matching the numbering rule. Numbered init files (`rmc_init_N.py` and `rmc_vasp_init_N.py`) are read immediately before the matching run. Set `CONTINUE_NUMBERED_INIT` to keep those settings active in subsequent runs.
 
 For a manual sequence, edit `manual_sequence` and `continue_rmc_dft` in `rmc_vasp_script_sequence_dat.py`, then run `python -m rmc_dft.runners.rmc_vasp_script_sequence`. Prepare the referenced numbered init files in the working directory.
 
+To submit different conditions during a long job, add the numbered init before the target stage loads it. The manual runner loads the list at startup and reads each init just before its stage. Before restarting, check the latest log and the structure required by the next stage in the working directory. [Numbering, restart, and dynamic input selection](docs/en/tutorials/rmc_dft.md)
+
 The `RmcDft` class provides a Python API for alternating runs. The runners above manage numbered init files, restart, and manual sequencing. RMC_POT and VASP are the implemented backends. The longer-term design allows for other RMC engines and structural relaxation using machine-learned potentials.
+
+After Ctrl+C during RMC, check that the current stage archived its CFG and updated the working `POSCAR` before launching with `restart`. For example, `log09_dft` follows `log08_rmc`. To resume manually, start the sequence list with `rmc_vasp_init_9.py`. Numbered init source files are not archived automatically.
 
 ## Using existing examples
 
-Some analysis and constraint-generation examples still reflect the package split. The examples under `analyze/` and `check/check_rmc_*.py` refer to moved modules. `make/make_analyze_qn.py` and `make/make_qn_fnc_top.py` reference separate `qn` modules. The PBS examples under `job/` have cluster-specific settings and an older local launcher path. Adapt those examples to your cluster and the current runner entry point.
+Some analysis and constraint-generation examples still reflect the package split. The pre-split RMC module paths used by `analyze/` and `check/check_rmc_*.py` are available under `rmc_dft.rmc_pot`. The corresponding VASP paths are available under `rmc_dft.vasp`. `make/make_analyze_qn.py` and `make/make_qn_fnc_top.py` reference separate `qn` modules. The PBS examples under `job/` retain their cluster-specific settings. They use the local launcher when present and the installed `rmc_dft` runner otherwise.
 
 ## Documentation
 

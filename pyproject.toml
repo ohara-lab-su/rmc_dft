@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rmc-dft"
-version = "0.7.15"
+version = "0.8.0"
 
 description = "Python tools for integrating Reverse Monte Carlo structural modeling with VASP-based first-principles calculations and molecular dynamics of amorphous materials."
 authors = [
@@ -18,8 +18,8 @@ dependencies = [
     # my-modules
     "xlogger-py",
     "packmol-util",
-    "rmc-util",
-    "vasp-util",
+    "rmc-util>=0.2.0",
+    "vasp-util>=0.1.0",
     "ase",
     # fnc
     "pymatgen",

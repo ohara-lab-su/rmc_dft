@@ -10,6 +10,8 @@ modules = [
     "zeolite",
 ]
 
-# for name in modules:
-#     module = importlib.import_module("rmc_util.util." + name)
-#     sys.modules[__name__ + "." + name] = module
+# 旧サブモジュール名を残し、関数 cfg2poscar の再公開も保つ。
+for name in modules:
+    module = importlib.import_module("rmc_util.util." + name)
+    sys.modules[__name__ + "." + name] = module
+    globals().setdefault(name, module)

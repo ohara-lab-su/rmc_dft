@@ -7,10 +7,38 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_dft/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
-## v0.7.15（未公開）
+## v0.8.0
 
-- 通常・手動の統合 runner は新規 DAT の既定を固定形式に変更。既存 DAT を使う場合はその形式を読み、初期化スクリプトで形式を明示できる。
-- README と Pages に新規 DAT の生成手順を記載。Sphinx は `pyproject.toml` の版番号を使用し、Pages のビルド時に API 参照の生成に必要なパッケージ依存関係をインストールする。
+### この版の位置づけ
+
+従来の `rmc_dft` から RMC_POT と VASP を順に分離しましたが、パッケージの境界と実行時の責務が揃っていませんでした。構造変換は各エンジンの後処理に残り、連成 runner が番号付き init 用に選んだログ番号を各エンジン側でも再計算していました。再開判定と採番が異なる基準でログを拾うため、次に選ぶ計算とその退避番号の根拠も揃っていませんでした。
+
+**v0.8.0 は、分離後の3パッケージにわたって実行基盤を大規模に改修し、単独計算と統合計算の両方を整えるマイナーリリースです。** `rmc_util` と `vasp_util` が各エンジン固有の入出力と退避を担い、`rmc_dft` が構造の受け渡し、実行順、init の選択、通し番号、再開を管理します。
+
+### 構造変換で引き継いだ実装
+
+VASP→CFG は `rmc_dft.util`、CFG→VASP は `rmc_util.util` が担当します。`poscar2cfg()` は `VaspPoscar` で POSCAR 形式を一度読み、Cartesian 指定のときは既存の座標変換で分率座標に揃えます。半格子への換算、座標の `2x − 1`、型順と CFG v3 の出力書式は、分離前のコードを `poscar2cfg()` 内で使います。逆方向の `rmc_util.util.cfg2poscar.cfg2poscar()` は、旧版と同じ一つの関数で CFG を読み、半格子と中心基準座標を換算し、VASP4／VASP5 の Direct 形式を名前付き `.vasp` に書きます。RMC-DFT の runner が、RMC の結果を退避した後、そのファイルを次の VASP 用 `POSCAR` に配置します。旧 `rmc_dft.rmc_pot` と `rmc_dft.vasp` は各パッケージのクラスと旧サブモジュールへの import を維持します。
+
+### 変更点と互換性
+
+- 通常起動・手動シーケンスの継続・既存 `RmcDft.run()` の交互実行と通し番号を runner に集約しました。再開後は指定されたループ回数を実行します。
+- 配布の変換スクリプトは共通の変換関数を直接呼びます。POSCAR→CFG では不足した原子座標を出力前に検出し、RMC-DFT の変換 CLI は入力が見つからなければ終了コード1を返します。
+- POSCAR→CFG の入口を `poscar2cfg(cfg_name=..., poscar_name=...)` に統一し、旧公開名 `convert_to_cfg` を廃止しました。既存の `contcar2cfg()` と `vasp2cfg()` は入力名を指定して同じ変換を使います。
+- CFG→VASP は `rmc_util.util`、VASP→CFG は `rmc_dft.util` の変換関数を使います。旧 `RmcDft.cfg2poscar()` が行っていた作業用 POSCAR の配置は、変換成功後に runner または CLI が実行します。 `POSCAR.bak` の自動生成を廃止し、計算結果は番号付きログに保存します。
+- 連成 runner が **計算1回ごとに通し番号を一度だけ決め**、番号付き init とエンジンに渡す退避先に共用します。VASP 分離直前と同じく、同種の計算を連続しても番号は進みます。既存ログがなければ `0` から、履歴があれば `logN_rmc` と `logN_dft` の最大番号の次から始め、ゼロ埋め幅を引き継ぎます。
+- `restart` と採番が同じ形式のログディレクトリを参照するようにし、再開段階の誤判定を修正しました。最新が RMC なら次は VASP、最新が DFT なら次は RMC です。必要な構造は作業ディレクトリの現行ファイルを使います。 [通常起動・継続ガイド](docs/ja/tutorials/rmc_dft.md)
+- RMC の CFG を次の VASP の `POSCAR` に渡し、VASP の `CONTCAR` を次の RMC の CFG に戻す処理を `rmc_dft` に集約しました。等価な Direct／Cartesian 入力から同じ CFG 座標が得られます。
+- 分離前の連成順序を復元しました。RMC は結果退避の直後、HST の読み取り前に CFG→POSCAR を実行します。VASP は結果退避と緩和構造の保存後、終了ログの前に CONTCAR→CFG を実行します。
+- 連成中の RMC を Ctrl+C で中断すると、本体の停止と結果退避を待ち、その回の CFG から次の `POSCAR` を作ります。通常実行と手動シーケンスのどちらでも、更新された構造で VASP へ進めます。
+- 通常実行と手動シーケンスで、番号付き init の選択・実行直前の再読込を維持しました。起動例のコメントに、実行中に次回の init を追加する手順、`CONTINUE_NUMBERED_INIT` の使い方、再開時の入力条件を戻しました。 [手動シーケンスガイド](docs/ja/tutorials/rmc_dft_sequence.md)
+- 配布の PBS 例は従来のローカル起動ファイルに対応し、そのファイルがない場合はインストール済み runner を起動します。
+- 依存バージョンは `rmc-util>=0.2.0`、`vasp-util>=0.1.0` です。通常・手動 runner の新規 DAT の既定は固定形式です。既存 DAT を使う場合は形式を読み取り、init から明示的に指定できます。Sphinx は `pyproject.toml` の版番号を使い、Pages のビルドは API 参照に必要な依存関係を導入します。通常実行ガイドには、同梱の PBS 例で現行 runner を起動する手順も記載しました。
+
+### 分離直前の example との照合
+
+- VASP 分離直前の v0.7.10（`b4123ac`）の通常・手動起動例と照合しました。通常の交互実行、手動での同種計算の連続、手動から通常への継続で、ログ番号と選択した init が一致しました。実行中に追加した次段の init と、編集した継続中の init が次の読込で反映されることも確認しました。
+- 意図して変えたのは、採番と再開判定の対象を揃えること、RMC や構造受け渡しの失敗時に次段へ進まないこと、および中断時に子プロセスの終了を待ってから、その回の CFG を退避することです。手動再開では、完了済み項目を除いて次のログ番号から並べます。現在も番号付き init のソースは既定のログ退避に含まれません。
+- SIGINT 後に CFG を書く模擬子プロセスを使い、通常・手動の両方で `log08_rmc` に更新済み CFG が残り、再開した `log09_dft` にその構造が渡ることを確認しました。実エンジンと PBS での計算は未検証です。
 
 ## v0.7.14 — 2026-11-26
 
