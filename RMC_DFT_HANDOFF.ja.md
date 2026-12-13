@@ -1,6 +1,28 @@
 # rmc_dft 開発引継書
 
-## 調査対象とリリースの境界
+## 現行版と実装・配布の構造
+
+2026-12-12 時点のローカル基準は `develop` の `26a3ea3`。TOML は `rmc-dft 0.8.0`、Python 3.10 以上、依存は `rmc-util>=0.2.0` と `vasp-util>=0.1.0`。統合運用の比較基準は VASP 分離コミットの直前 `b4123ac`（v0.7.10）の `example/`。過去の調査節のブランチ・ZIP・検証記録とは区別する。
+
+| 場所 | 役割 |
+| --- | --- |
+| [src/rmc_dft/](src/rmc_dft/) | 統合設定の `Config`、準備済みのオブジェクトで連成を起動する `RmcDft`、配布用 `install.py`。直下の `rmc_pot_dat_top.py` は統合側にある別実装で、`rmc_pot.rmc_pot_dat_top` の互換 import と区別する。 |
+| [runners/](src/rmc_dft/runners/) | `rmc_vasp_script.py` が通常起動と共通ループ、`rmc_vasp_script_sequence.py` が手動順序、`run_rmc.py`・`run_vasp.py` が各段階の実行と変換の呼び出し。runner から `RmcDft` を逆 import しない。 |
+| [util/](src/rmc_dft/util/) | POSCAR/CONTCAR→CFG の実装、CFG→VASP の再公開、共通採番・再開判定・終了確認。作業用 POSCAR の配置、バックアップ、前処理・後処理は該当の呼び出し元に置く。現行の入口は `util/` パッケージ。 |
+| [rmc_pot/](src/rmc_dft/rmc_pot/)・[vasp/](src/rmc_dft/vasp/) | 旧名前空間にそれぞれ `rmc_util` と `vasp_util` のクラス・サブモジュールを再公開する。新しい処理は原則として実装元を利用する。 |
+| [scripts/](scripts/) | `analyze`、`check`、`edit`、`job`、`make`、`plot`、`run`、`tools` の8カテゴリが配布対象。`install list` は一覧、`install run` は統合設定・変換・手動順序例を配置。統合用 `rmc_init.py`・`rmc_vasp_init.py` は作業側で準備する。 |
+| [example/](example/)・[example_input/](example_input/) | 現行ツリーでは `example/fnc/` に制約・旧変換資料、`example_input/` に Hg・FeSi などの入力例。旧版の起動スクリプト参照は `git show b4123ac:example/<file>` で行う。 |
+| [docs/ja/](docs/ja/)・[docs/en/](docs/en/) | 実行順、番号付き init、構造受け渡し、再開を同じ仕様で説明する。[通常起動](docs/ja/tutorials/rmc_dft.md)、[手動シーケンス](docs/ja/tutorials/rmc_dft_sequence.md)、[変更履歴](CHANGELOG.ja.md)。 |
+
+### 次に変更・検証するときの基準
+
+1. 通常は `POSCAR0` を基に初期 CFG を作成し、段階ごとに通し番号を一度決め、ログ名・表示番号・init に使う。履歴なしなら 0、以後は両種の最大番号+1。手動で RMC を続けても `log08_rmc` → `log09_rmc` → `log10_dft` と進む。これらの選択と表示番号は旧例と模擬比較済み。
+2. 通常では番号付き init を段階直前に読み直し、将来分の追加・編集を次の選択に反映する。`CONTINUE_NUMBERED_INIT` は同じ種別の次段での継続。手動の実行順リスト自体は起動時に一度読む。`continue_rmc_dft` で通常ループへ移る場合も選択状態を引き継ぐ。番号付き init のソースの退避は自動ではない。
+3. RMC→VASP は収集・退避 → CFG から作業用 POSCAR → HST 集計。VASP→RMC は収集・退避 → 緩和構造の保存 → CONTCAR から CFG。旧 `POSCAR.bak` は廃止し、結果は番号付きログに保存する。段階の失敗時は次の計算を起動しない。
+4. Ctrl+C 後は RMC 本体の停止を待ち、CFG を退避して次回用 POSCAR を作る。実際の SIGINT を送り、遅れて CFG を書く模擬子プロセスで、`log08_rmc` の更新済み CFG が通常・手動の `log09_dft` に渡り、VASP 側の CONTCAR が次の CFG になることを確認済み。手動の再開は済んだ項目を除き `rmc_vasp_init_9.py` から並べる。再開判定はログ名、次段の入力は作業ディレクトリの構造に依存するので、保存された CFG が実際に更新されたかは別途確認する。
+5. 単独・通常・手動を同じ条件で照合し、分離前のコード・数式・コメントと設定例を尊重する。依頼に必要な差分だけを作る。日英 Pages のローカル生成は確認済み。実 RMC_POT・VASP・PBS と公開反映はこれらの検証とは別。
+
+## 過去の調査対象とリリースの境界
 
 - 作業ブランチは `develop_nakada`、調査開始時の HEAD は `4180f25`。ソース、サンプル、日英 README・変更履歴、Pages の入口と全チュートリアル、配布・Pages ワークフローを確認した。
 - 比較元はローカルの `v0.7.10`、`v0.7.12`（`35f0acb`）、`v0.7.13`（`70e0dc8`）および現行作業ツリー。タグ v0.7.13 と調査開始時の `4180f25` のツリー差は `.gitignore`。v0.7.11 を名乗る変更は履歴内で取り消されている。
@@ -17,7 +39,7 @@
 
 通常 runner は `src/rmc_dft/runners/rmc_vasp_script.py`。開始時は `POSCAR0` → `POSCAR` → CFG と変換する。RMC と VASP の各 runner に RMC_DFT が選んだ退避先を渡し、それぞれのクラスがログと結果を退避する。成功後、RMC_DFT が CFG → POSCAR または CONTCAR → CFG の受け渡しを行う。CFG→VASP は分離前の一体実装を `rmc_util.util.cfg2poscar` で使う。VASP→CFG は `vasp_util.VaspPoscar` が入力を読み、`rmc_dft.util.poscar2cfg` の旧式と書式で CFG を書く。標準 init と番号付き init は `runpy.run_path()` で読み直す。`rmc_vasp_script_sequence.py` は `rmc_vasp_script_sequence_dat.py` の `manual_sequence` を同様に読み、各 init の番号を次のログ番号と照合する。`continue_rmc_dft` が真なら標準ループへ進む。両 runner が新規 DAT を生成するときの既定は固定形式。既存 DAT は実際の形式を読み、自由形式が必要な場合は作業ディレクトリの init で明示する。
 
-`RmcDft` は `RmcPot` と `Vasp` を直接呼ぶ交互実行 API。通常・手動 runner とともに `logNN_rmc` と `logNN_dft` の通し番号を使う。統合 runner の restart は `util/check_restart_rmc_vasp.py` が最新名から段階を選ぶ。実ファイルの終了判定は別の `check_rmc_and_vasp.py` にあり、旧候補の `check_restart_rmc_vasp_.py` も残る。
+`RmcDft` は `RmcPot` と `Vasp` のインスタンスを持つ交互実行 API。交互実行と共通採番は runner に委譲する。通常・手動 runner とともに `logNN_rmc` と `logNN_dft` の通し番号を使う。統合 runner の restart は `util/check_restart_rmc_vasp.py` が最新名から段階を選ぶ。実ファイルの終了判定は別の `check_rmc_and_vasp.py` にあり、旧候補の `check_restart_rmc_vasp_.py` も残る。
 
 ## 分離が残している具体的な課題
 
