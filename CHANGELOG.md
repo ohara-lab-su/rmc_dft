@@ -7,6 +7,14 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_dft/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
 
+## v0.8.1
+
+The installer and scripts for zeolite analysis, forces, displacements and
+pair distances now use annotations from `typing`. The SiO₂ Qn example quotes
+references to the class being defined so it can evaluate other annotations
+normally. Calculation steps, file formats and dependencies are unchanged
+from v0.8.0. Python 3.10 or later is still required.
+
 ## v0.8.0
 
 ### Why this release
@@ -38,6 +46,11 @@ VASP-to-CFG conversion lives in `rmc_dft.util` and CFG-to-VASP conversion in `rm
 - Compared against the standard and manual launch examples from v0.7.10 (`b4123ac`). The log sequence and selected init matched for standard alternation, consecutive runs of the same engine in a manual sequence, and continuation from manual to standard execution. An init added for an upcoming stage and an edit to an active init both took effect on the next relevant load.
 - The intentional changes align restart with archive numbering, stop on RMC or structure-transfer failures, and wait for the solver to exit before archiving the interrupted stage's CFG. For manual restart, remove completed entries from the sequence and start it at the next log number. The default archive lists still omit numbered init source files.
 - With a mock subprocess that wrote its CFG after SIGINT, both launchers archived the updated CFG in `log08_rmc` and used that structure to resume VASP in `log09_dft`. The production solvers and PBS were outside this check.
+
+## v0.7.15 — 2026-12-11
+
+- The standard and manual coupled runners now default to fixed format for new DAT files. They read the format of existing DAT files when reused and allow the init script to select a format explicitly.
+- Documented new DAT generation in the READMEs and Pages. Sphinx reads the release number from `pyproject.toml`, and the Pages build installs the package dependencies needed to generate the API reference.
 
 ## v0.7.14 — 2026-11-26
 

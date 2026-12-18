@@ -2,8 +2,8 @@
 """
 K.NAKADA, kengo.nakada@gmail.com
 """
-from __future__ import annotations
 
+from typing import Dict, List, Union
 import math
 from pathlib import Path
 
@@ -30,15 +30,15 @@ def read_structures_from_vasprun(vasprun_filename: str) -> list:
 
 def calc_step_displacements(
     structures: list,
-) -> list[dict[str, float | int | list[float]]]:
-    results: list[dict[str, float | int | list[float]]] = []
+) -> List[Dict[str, Union[float, int, List[float]]]]:
+    results: List[Dict[str, Union[float, int, List[float]]]] = []
 
     step_index = 1
     while step_index < len(structures):
         previous_structure = structures[step_index - 1]
         current_structure = structures[step_index]
 
-        atom_displacements: list[float] = []
+        atom_displacements: List[float] = []
         atom_index = 0
 
         while atom_index < len(current_structure):
@@ -91,7 +91,7 @@ def calc_step_displacements(
 
 
 def write_step_summary(
-    results: list[dict[str, float | int | list[float]]], output_filename: str
+    results: List[Dict[str, Union[float, int, List[float]]]], output_filename: str
 ) -> None:
     with Path(output_filename).open("w", encoding="utf-8") as file:
         file.write(
@@ -111,7 +111,7 @@ def write_step_summary(
 
 
 def write_atomwise_displacements(
-    results: list[dict[str, float | int | list[float]]],
+    results: List[Dict[str, Union[float, int, List[float]]]],
     output_filename: str,
 ) -> None:
     with Path(output_filename).open("w", encoding="utf-8") as file:

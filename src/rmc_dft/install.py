@@ -1,7 +1,7 @@
 """同梱スクリプトの一覧表示と作業ディレクトリへの配置を行う。"""
 
-from __future__ import annotations
 
+from typing import Dict, List, Optional
 import argparse
 import shutil
 from importlib import metadata
@@ -54,7 +54,7 @@ _DESCRIPTIONS = {
 }
 
 
-def _find_scripts() -> dict[Path, Path]:
+def _find_scripts() -> Dict[Path, Path]:
     """配布記録から、同梱ファイルの相対パスと実ファイルを取得する。"""
     distribution = metadata.distribution("rmc-dft")
     records = distribution.files
@@ -99,8 +99,8 @@ def install(
     category: str,
     *,
     force: bool = False,
-    destination: Path | None = None,
-) -> list[Path]:
+    destination: Optional[Path] = None,
+) -> List[Path]:
     """指定カテゴリ以下の全ファイルを作業ディレクトリへコピーする。"""
     if category not in CHOICES:
         raise ValueError(f"カテゴリを指定してください: {', '.join(CHOICES)}")
@@ -140,7 +140,7 @@ def install(
     return [target for _, target in pairs]
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="rmc_dft")
     sub = parser.add_subparsers(dest="command", required=True)
     command = sub.add_parser("install", help="同梱ファイルを一覧表示またはコピー")

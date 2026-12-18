@@ -9,7 +9,6 @@ This module separates three responsibilities:
 * RmcConstraintWriter: RMC_POT FNC/topology/DAT-snippet output.
 """
 from __future__ import print_function
-from __future__ import annotations
 
 import csv
 import itertools
@@ -468,7 +467,7 @@ class QnNetworkAnalysis(object):
     @staticmethod
     def build_network(
         poscar: VaspStructure, config: Dict[str, Any]
-    ) -> QnNetworkAnalysis:
+    ) -> "QnNetworkAnalysis":
         """設定に従って central-bridge-second 型 Qn ネットワークを構築する。
 
         Qn 判定の基本は次の通りである。
@@ -619,7 +618,7 @@ class QnNetworkAnalysis(object):
     @staticmethod
     @staticmethod
     def build_fnc3_pairs(
-        poscar: VaspStructure, config: Dict[str, Any], data: QnNetworkAnalysis
+        poscar: VaspStructure, config: Dict[str, Any], data: "QnNetworkAnalysis"
     ) -> None:
         """QnNetworkAnalysis から FNC=3 用の原子対リストを作る。
 
@@ -894,7 +893,7 @@ class QnNetworkAnalysis(object):
 
     @staticmethod
     def write_qn_csv_file(
-        path: str, poscar: VaspStructure, data: QnNetworkAnalysis
+        path: str, poscar: VaspStructure, data: "QnNetworkAnalysis"
     ) -> None:
         """Central atom ごとの Qn 判定結果を CSV へ書く。
 
@@ -932,7 +931,7 @@ class QnNetworkAnalysis(object):
 
     @staticmethod
     def write_network_bonds_csv_file(
-        path: str, poscar: VaspStructure, data: QnNetworkAnalysis
+        path: str, poscar: VaspStructure, data: "QnNetworkAnalysis"
     ) -> None:
         """検出された network bond を CSV へ書く。
 
@@ -974,7 +973,7 @@ class QnNetworkAnalysis(object):
         path: str,
         poscar: VaspStructure,
         config: Dict[str, Any],
-        data: QnNetworkAnalysis,
+        data: "QnNetworkAnalysis",
     ) -> None:
         """Qn 解析と FNC 生成結果の確認用 report を書く。
 

@@ -2,10 +2,10 @@
 """
 K.NAKADA, kengo.nakada@gmail.com
 """
-from __future__ import annotations
 
 
-def extract_last_forces(outcar_filename: str) -> list[list[float]]:
+from typing import List
+def extract_last_forces(outcar_filename: str) -> List[List[float]]:
     with open(outcar_filename, "r", encoding="utf-8", errors="ignore") as f:
         lines = f.readlines()
 
@@ -17,7 +17,7 @@ def extract_last_forces(outcar_filename: str) -> list[list[float]]:
     if start_index == -1:
         raise RuntimeError("TOTAL-FORCE block not found")
 
-    forces: list[list[float]] = []
+    forces: List[List[float]] = []
 
     i = start_index + 2
     while i < len(lines):
