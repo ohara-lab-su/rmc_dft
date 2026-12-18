@@ -10,11 +10,10 @@ Usage:
 入力ファイル探索と表示だけを担当する。
 """
 
-from __future__ import annotations
 
 from pathlib import Path
 import sys
-from typing import Dict, Iterable, Mapping, Optional
+from typing import Dict, Iterable, Mapping, Optional, Tuple
 
 from pymatgen.core import Structure
 
@@ -76,7 +75,7 @@ CALCULATE_RINGS = True
 
 
 
-def resolve_cutoffs() -> tuple[ZeoliteCutoffs, str]:
+def resolve_cutoffs() -> Tuple[ZeoliteCutoffs, str]:
     """解析に使う T-O range を決定する。
 
     Returns:

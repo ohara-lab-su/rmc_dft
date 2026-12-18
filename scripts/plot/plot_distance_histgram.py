@@ -8,7 +8,7 @@ POSCAR または cfg 名(例: aaa) を与えて、
 cfg の場合は内部で POSCAR に変換して使用する。
 """
 
-from typing import List
+from typing import List, Optional
 import os
 import shutil
 import sys
@@ -26,12 +26,12 @@ from x_logger import XLogger
 def collect_all_pair_distances(
     analyzer: VaspPoscarAnalyzer,
     pbc: bool = True,
-    r_max: float | None = None,
+    r_max: Optional[float] = None,
 ) -> np.ndarray:
     """全原子ペア距離を収集する。"""
     poscar = analyzer.poscar
     n_sites: int = poscar.get_num_atoms()
-    distances: list[float] = []
+    distances: List[float] = []
 
     for i in range(n_sites):
         for j in range(i + 1, n_sites):

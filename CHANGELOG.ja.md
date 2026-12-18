@@ -7,6 +7,13 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_dft/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.8.1
+
+インストーラ、ゼオライト解析、力・変位・原子間距離の処理で、型注釈を
+`typing` の表記に揃えました。SiO₂ の Qn 解析例では、定義中のクラスを
+文字列で参照し、型注釈を一括で遅延評価する必要をなくしました。
+v0.8.0 から計算手順、入出力、依存条件に変更はありません。Python 3.10 以上が必要です。
+
 ## v0.8.0
 
 ### この版の位置づけ
@@ -39,6 +46,11 @@ VASP→CFG は `rmc_dft.util`、CFG→VASP は `rmc_util.util` が担当しま�
 - VASP 分離直前の v0.7.10（`b4123ac`）の通常・手動起動例と照合しました。通常の交互実行、手動での同種計算の連続、手動から通常への継続で、ログ番号と選択した init が一致しました。実行中に追加した次段の init と、編集した継続中の init が次の読込で反映されることも確認しました。
 - 意図して変えたのは、採番と再開判定の対象を揃えること、RMC や構造受け渡しの失敗時に次段へ進まないこと、および中断時に子プロセスの終了を待ってから、その回の CFG を退避することです。手動再開では、完了済み項目を除いて次のログ番号から並べます。現在も番号付き init のソースは既定のログ退避に含まれません。
 - SIGINT 後に CFG を書く模擬子プロセスを使い、通常・手動の両方で `log08_rmc` に更新済み CFG が残り、再開した `log09_dft` にその構造が渡ることを確認しました。実エンジンと PBS での計算は未検証です。
+
+## v0.7.15 — 2026-12-11
+
+- 通常・手動の統合 runner は新規 DAT の既定を固定形式に変更。既存 DAT を使う場合はその形式を読み、初期化スクリプトで形式を明示できる。
+- README と Pages に新規 DAT の生成手順を記載。Sphinx は `pyproject.toml` の版番号を使用し、Pages のビルド時に API 参照の生成に必要なパッケージ依存関係をインストールする。
 
 ## v0.7.14 — 2026-11-26
 
