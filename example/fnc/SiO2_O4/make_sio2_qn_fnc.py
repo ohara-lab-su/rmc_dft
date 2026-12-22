@@ -1,5 +1,6 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """SiO2 構造から Qn 解析と RMC_POT 用 FNC 入力を作る実行例。
 
 SiO2 固有の条件は隣の ``qn_config_sio2_fnc.json`` に置く。
