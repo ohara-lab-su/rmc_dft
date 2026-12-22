@@ -2,6 +2,9 @@
 K.NAKADA, kengo.nakada@gmail.com
 """
 
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
+from .version import __version__ as __version__
+
 from rmc_dft.rmc_dft import RmcDft
 
 from vasp_util.vasp import Vasp
