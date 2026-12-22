@@ -125,3 +125,12 @@ POSCAR→CFG の本体は `rmc_dft.util.poscar2cfg.poscar2cfg()`、名前付き 
 `conv_cfg2poscar.py`、距離分布スクリプト、`rmc_util/scripts/cfg2poscar.py` は `cfg2poscar()` を呼び、成功したら作業用 POSCAR にコピーする。SiO₂ の Qn 解析は生成した .vasp を直接読む。従来のクラス・モジュールの明示変換 API は薄い委譲として残す。単独パッケージ本体には相手パッケージへの直接 import がなく、旧変換入口の実行時だけ RMC-DFT の util を参照する。
 
 分離直前の POSCAR→CFG と RMC 分離前の CFG→VASP4/VASP5 の出力を、同一入力でバイト単位で照合した。現在の Cartesian 入力は正の一様倍率、負の目標体積、3成分倍率、倍率1について、Selective Dynamics の有無を含めて Direct 入力と比較した。`example/fnc/SiO2_03/` には旧方式の独立した変換スクリプトが2本残る。この比較の参照に使える形で残し、配布 CLI と現行 runner は上記の変換を使う。
+
+## インストール済みの配布版を確認する
+
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+`rmc_dft.__version__` と `rmc_dft.version` の `version()` は、
+導入済みの `rmc-dft` の配布メタデータから版を返す。版番号は
+`pyproject.toml` の `[project].version` で管理する。配布メタデータが
+見つからないソースツリーでは `None` を返す。
