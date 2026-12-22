@@ -1,5 +1,6 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """
 RMC_POT 用 Qn ネットワーク解析、FNC=3 用 .fnc、FNC=4 用 GROMACS 型 topology を生成する。
 

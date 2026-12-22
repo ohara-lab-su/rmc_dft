@@ -23,6 +23,10 @@ TOML は `rmc-dft 0.8.1`、Python 3.10 以上、依存は `rmc-util>=0.2.0` と 
 4. Ctrl+C 後は RMC 本体の停止を待ち、CFG を退避して次回用 POSCAR を作る。実際の SIGINT を送り、遅れて CFG を書く模擬子プロセスで、`log08_rmc` の更新済み CFG が通常・手動の `log09_dft` に渡り、VASP 側の CONTCAR が次の CFG になることを確認済み。手動の再開は済んだ項目を除き `rmc_vasp_init_9.py` から並べる。再開判定はログ名、次段の入力は作業ディレクトリの構造に依存するので、保存された CFG が実際に更新されたかは別途確認する。
 5. 単独・通常・手動を同じ条件で照合し、分離前のコード・数式・コメントと設定例を尊重する。依頼に必要な差分だけを作る。日英 Pages のローカル生成は確認済み。実 RMC_POT・VASP・PBS と公開反映はこれらの検証とは別。
 
+<!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
+配布スクリプトを直接起動する場合は、PATH 上の `python` を使う。
+
 ## 過去の調査対象とリリースの境界
 
 - 作業ブランチは `develop_nakada`、調査開始時の HEAD は `4180f25`。ソース、サンプル、日英 README・変更履歴、Pages の入口と全チュートリアル、配布・Pages ワークフローを確認した。

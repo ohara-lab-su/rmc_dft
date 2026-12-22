@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
 """RMC_POT の GROMACS 型 topology（``*.top``／``*.itp``）を扱う。
 
 TOP/ITP の読み込み、編集、検証、保存をこのモジュールだけで担当する。
