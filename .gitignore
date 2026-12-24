@@ -11,3 +11,8 @@ work/
 *.egg-info/
 *.pyc
 *.py[cod]
+
+# Local development notes
+AGENTS.md
+HANDOFF*.md
+*_HANDOFF*.md
