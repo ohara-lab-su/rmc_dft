@@ -81,3 +81,7 @@ Ge-O-Ge  : central_types=["Ge"], bridge_types=["O"], second_types=["Ge"]
 ```
 
 Then adjust the distance ranges and FNC/topology parameters.
+
+**Author**
+
+K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp)
