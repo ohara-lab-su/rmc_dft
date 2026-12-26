@@ -9,12 +9,12 @@
 
 Import the TOP and FNC APIs from `rmc_util`. A TOP implementation also remains in `rmc_dft.rmc_pot_dat_top`, so check which import existing scripts use.
 
-This page describes the functionality implemented by the following two classes.
+Choose the input class according to whether the model specifies molecular connectivity or distance limits.
 
 - `RmcPotDatTop`: Creates and edits GROMACS-style `*.top` and `*.itp` files for RMC_POT.
 - `RmcPotDatFnc`: Creates and edits Fixed Neighbour Constraint (`*.fnc`) files for RMC_POT.
 
-TOP and FNC are not the same thing.
+Distinguish atom numbers within a molecule from indices in the full CFG.
 
 - TOP/ITP describes molecular topology, bonds, angles, dihedrals, 1–4 pairs, explicit exclusions, virtual sites, and related information.
 - FNC specifies fixed-neighbour constraints that keep distances between final RMC atom indices within prescribed ranges.

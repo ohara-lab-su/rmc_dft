@@ -9,12 +9,12 @@
 
 TOP と FNC の API は `rmc_util` から読み込みます。既存の `rmc_dft.rmc_pot_dat_top` にも TOP の実装が残っているため、利用中の import を確認してください。
 
-このページでは、次の2クラスが実装している機能を説明します。
+分子の結合関係と、原子間距離の許容範囲では、入力ファイルと指定するクラスが異なる。
 
 - `RmcPotDatTop`: RMC_POT用のGROMACS型`*.top`／`*.itp`を生成・編集する
 - `RmcPotDatFnc`: RMC_POT用のFixed Neighbour Constraint `*.fnc`を生成・編集する
 
-TOPとFNCは同じものではありません。
+原子番号を指定するときは、分子内での番号と、全系の CFG に並ぶ番号を区別する。
 
 - TOP／ITPは、分子トポロジー、結合、角度、二面角、1–4 pair、明示的除外、仮想サイトなどを記述します。
 - FNCは、最終的なRMC原子index同士について、距離を指定範囲内に保つ固定近接制約を記述します。
