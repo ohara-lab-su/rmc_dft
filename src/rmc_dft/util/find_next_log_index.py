@@ -129,10 +129,7 @@ def find_next_log_index(
             max_existing_digits = digits
 
     # 次に使う index
-    if max_idx >= 0:
-        next_index = max_idx + 1
-    else:
-        next_index = 0
+    next_index = max_idx + 1 if max_idx >= 0 else 0
 
     # max_loop から必要桁数
     need_digits = len(str(max_loop - 1))

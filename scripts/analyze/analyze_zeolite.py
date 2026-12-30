@@ -126,20 +126,17 @@ def find_structure_file(argument_path: Optional[str]) -> Path:
             print(f"[USE] {path}")
             return path
 
-    candidate_names = []
-    for path in DEFAULT_CANDIDATES:
-        candidate_names.append(str(path))
-    names = ", ".join(candidate_names)
+    names = ", ".join(str(path) for path in DEFAULT_CANDIDATES)
     raise FileNotFoundError(f"構造ファイルが見つかりません。探索対象: {names}")
 
 
 def _format_distribution(distribution: Mapping[int, int]) -> str:
     if not distribution:
         return "(none)"
-    parts = []
-    for coordination, count in sorted(distribution.items()):
-        parts.append(f"CN{coordination}={count}")
-    return "  ".join(parts)
+    return "  ".join(
+        f"CN{coordination}={count}"
+        for coordination, count in sorted(distribution.items())
+    )
 
 
 def _format_stat(stat: Mapping[str, object], unit: str) -> str:
@@ -245,47 +242,34 @@ def print_report(
     checks = screening["checks"]
     criteria = screening["criteria"]
 
-    if checks["t4_fraction"]:
-        status = "PASS"
-    else:
-        status = "FAIL"
     print(
         "T4 fraction              : "
-        f"{status}  "
+        f"{'PASS' if checks['t4_fraction'] else 'FAIL'}  "
         f"(threshold >= {100.0 * float(criteria['min_t4_fraction']):.1f} %)"
     )
-    if checks["bridging_o_fraction"]:
-        status = "PASS"
-    else:
-        status = "FAIL"
     print(
         "Bridging-O fraction      : "
-        f"{status}  "
+        f"{'PASS' if checks['bridging_o_fraction'] else 'FAIL'}  "
         f"(threshold >= {100.0 * float(criteria['min_bridging_o_fraction']):.1f} %)"
     )
-    if checks["largest_component_fraction"]:
-        status = "PASS"
-    else:
-        status = "FAIL"
     print(
         "Largest component        : "
-        f"{status}  "
+        f"{'PASS' if checks['largest_component_fraction'] else 'FAIL'}  "
         f"(threshold >= {100.0 * float(criteria['min_largest_component_fraction']):.1f} %)"
     )
-    if checks["periodic_network"]:
-        status = "PASS"
-    else:
-        status = "FAIL"
     print(
         "3D periodic network      : "
-        f"{status}"
+        f"{'PASS' if checks['periodic_network'] else 'FAIL'}"
     )
     print()
-    if screening["is_zeolite_like"]:
-        result = "ZEOLITE-LIKE"
-    else:
-        result = "OUTSIDE DEFAULT ZEOLITE-LIKE SCREEN"
-    print("RESULT : " + result)
+    print(
+        "RESULT : "
+        + (
+            "ZEOLITE-LIKE"
+            if screening["is_zeolite_like"]
+            else "OUTSIDE DEFAULT ZEOLITE-LIKE SCREEN"
+        )
+    )
     print()
     print(
         "NOTE   : binary RESULT is only an RMC screening criterion. "
