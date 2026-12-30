@@ -9,7 +9,8 @@
 
 ## v0.8.7 (2026-12-31)
 
-- v0.8.6 の変更を取り消し、TOP 編集、SiO₂ の FNC・Qn 例、解析結果の表示、
+- 直前の24時間に行った一連の修正に致命的な不具合が多数見つかったため、
+  v0.8.6 の変更を取り消し、TOP 編集、SiO₂ の FNC・Qn 例、解析結果の表示、
   収束グラフ、ログ採番、スクリプト配置を v0.8.5 の実装に戻しました。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 

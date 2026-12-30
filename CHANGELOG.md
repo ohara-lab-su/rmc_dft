@@ -9,7 +9,9 @@
 
 ## v0.8.7 (2026-12-31)
 
-- Reverted the v0.8.6 changes to TOP editing, the SiO₂ FNC and Qn examples,
+- Because numerous critical bugs were found in the changes made over the preceding
+  24 hours, this release reverts
+  the v0.8.6 changes to TOP editing, the SiO₂ FNC and Qn examples,
   analysis output, convergence plots, log numbering and script installation.
   These now use the v0.8.5 implementation.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
