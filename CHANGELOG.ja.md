@@ -7,6 +7,12 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_dft/ja/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.ja.html)
 
+## v0.8.7 (2026-12-31)
+
+- v0.8.6 の変更を取り消し、TOP 編集、SiO₂ の FNC・Qn 例、解析結果の表示、
+  収束グラフ、ログ採番、スクリプト配置を v0.8.5 の実装に戻しました。
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.8.6 (2026-12-31)
 
 - TOP 編集、SiO₂ の FNC・Qn 例、解析結果の表示、収束グラフ、ログ採番、

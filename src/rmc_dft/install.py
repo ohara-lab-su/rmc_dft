@@ -87,9 +87,7 @@ def _list_scripts() -> None:
     if not scripts:
         raise FileNotFoundError("同梱スクリプトが見つかりません")
 
-    width = len("FILE")
-    for path in scripts:
-        width = max(width, len(path.as_posix()))
+    width = max(len("FILE"), max(len(path.as_posix()) for path in scripts))
     print(f"{'FILE':<{width}}  DESCRIPTION")
     for path in scripts:
         name = path.as_posix()
@@ -118,10 +116,11 @@ def install(
 
     pairs = []
     for name in categories:
-        selected = []
-        for relative, source in scripts.items():
-            if relative.parts[0] == name:
-                selected.append((relative, source))
+        selected = [
+            (relative, source)
+            for relative, source in scripts.items()
+            if relative.parts[0] == name
+        ]
         if not selected:
             raise FileNotFoundError(f"同梱カテゴリが見つかりません: {name}")
         for relative, source in selected:
@@ -129,10 +128,7 @@ def install(
                 relative = relative.relative_to(name)
             pairs.append((source, base / relative))
 
-    conflicts = []
-    for _, target in pairs:
-        if target.exists():
-            conflicts.append(str(target))
+    conflicts = [str(target) for _, target in pairs if target.exists()]
     if conflicts and not force:
         raise FileExistsError(
             "既存ファイルがあります（--force で上書き）:\n" + "\n".join(conflicts)
@@ -141,10 +137,7 @@ def install(
     for source, target in pairs:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    installed = []
-    for _, target in pairs:
-        installed.append(target)
-    return installed
+    return [target for _, target in pairs]
 
 
 def main(argv: Optional[List[str]] = None) -> int:

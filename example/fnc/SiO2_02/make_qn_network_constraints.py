@@ -427,14 +427,8 @@ def write_fnc(path: str, atom_count: int, typed_pairs: Sequence[TypedPair], rang
             items = sorted(neighbours.get(atom, []))
             f.write("%d %d\n" % (atom + 1, len(items)))
             if len(items) > 0:
-                neighbor_indices = []
-                for item in items:
-                    neighbor_indices.append(str(item[0] + 1))
-                f.write(" ".join(neighbor_indices) + "\n")
-                neighbor_types = []
-                for item in items:
-                    neighbor_types.append(str(item[1]))
-                f.write(" ".join(neighbor_types) + "\n")
+                f.write(" ".join(str(item[0] + 1) for item in items) + "\n")
+                f.write(" ".join(str(item[1]) for item in items) + "\n")
 
 
 def write_qn_csv(path: str, poscar: PoscarData, data: NetworkData) -> None:
@@ -451,14 +445,8 @@ def write_qn_csv(path: str, poscar: PoscarData, data: NetworkData) -> None:
         ])
         for central in sorted(data.qn_by_central.keys()):
             bridges = data.bridges_by_central[central]
-            bridge_indices = []
-            for bridge in bridges:
-                bridge_indices.append(str(bridge + 1))
-            bridge_index_text = " ".join(bridge_indices)
-            bridge_types = []
-            for bridge in bridges:
-                bridge_types.append(poscar.labels[bridge])
-            bridge_type_text = " ".join(bridge_types)
+            bridge_index_text = " ".join(str(bridge + 1) for bridge in bridges)
+            bridge_type_text = " ".join(poscar.labels[bridge] for bridge in bridges)
             writer.writerow([
                 central + 1,
                 poscar.labels[central],
@@ -629,10 +617,7 @@ def write_dat_snippets(prefix: str, config: Dict[str, Any]) -> None:
         f.write("# Atom type order: %s\n" % " ".join(atom_types))
         f.write("# Partial order: %s\n" % " ".join(pair_order))
         f.write("# CUT-OFF values in Angstrom, RMC partial order.\n")
-        cutoff_fields = []
-        for value in cutoff_values:
-            cutoff_fields.append("%.6f" % value)
-        f.write("CUT-OFF = %s\n" % " ".join(cutoff_fields))
+        f.write("CUT-OFF = %s\n" % " ".join("%.6f" % x for x in cutoff_values))
         f.write("# Fixed neighbour constraint mode. Use the generated .fnc file.\n")
         f.write("# In old fixed-format input this corresponds to fnc=3 and filename below.\n")
         f.write("FNC = 3 %s_fnc3.fnc\n" % os.path.basename(prefix))
@@ -642,10 +627,7 @@ def write_dat_snippets(prefix: str, config: Dict[str, Any]) -> None:
         f.write("# RMC_POT dat snippet for FNC=4 / flexible molecule topology\n")
         f.write("# Atom type order: %s\n" % " ".join(atom_types))
         f.write("# Partial order: %s\n" % " ".join(pair_order))
-        cutoff_fields = []
-        for value in cutoff_values:
-            cutoff_fields.append("%.6f" % value)
-        f.write("CUT-OFF = %s\n" % " ".join(cutoff_fields))
+        f.write("CUT-OFF = %s\n" % " ".join("%.6f" % x for x in cutoff_values))
         f.write("# FNC=4 means flexible MD-like molecule using bonded potentials from topology.\n")
         f.write("# Exact keyword placement depends on the old/free-format dat file being used.\n")
         f.write("FNC = 4\n")
@@ -683,14 +665,8 @@ def write_report(path: str, poscar: PoscarData, config: Dict[str, Any], data: Ne
 
         f.write("Network counts\n")
         f.write("--------------\n")
-        first_count = 0
-        for linked_atoms in data.first_map.values():
-            first_count += len(linked_atoms)
-        f.write("central-bridge entries: %d\n" % first_count)
-        second_count = 0
-        for linked_atoms in data.bridge_second_map.values():
-            second_count += len(linked_atoms)
-        f.write("bridge-second entries : %d\n" % second_count)
+        f.write("central-bridge entries: %d\n" % sum(len(v) for v in data.first_map.values()))
+        f.write("bridge-second entries : %d\n" % sum(len(v) for v in data.bridge_second_map.values()))
         f.write("unique bond pairs      : %d\n" % len(data.bond_pairs))
         f.write("FNC=3 pairs            : %d\n" % len(data.fnc_pairs))
         f.write("FNC=4 angles           : %d\n\n" % len(data.angles))

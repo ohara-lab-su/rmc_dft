@@ -889,14 +889,8 @@ class QnNetworkAnalysis(object):
                 items = neighbours.get(atom, [])
                 f.write("%d %d\n" % (atom + 1, len(items)))
                 if len(items) > 0:
-                    neighbor_indices = []
-                    for item in items:
-                        neighbor_indices.append(str(item[0] + 1))
-                    f.write(" ".join(neighbor_indices) + "\n")
-                    neighbor_types = []
-                    for item in items:
-                        neighbor_types.append(str(item[1]))
-                    f.write(" ".join(neighbor_types) + "\n")
+                    f.write(" ".join(str(item[0] + 1) for item in items) + "\n")
+                    f.write(" ".join(str(item[1]) for item in items) + "\n")
 
     @staticmethod
     def write_qn_csv_file(
@@ -922,14 +916,8 @@ class QnNetworkAnalysis(object):
             )
             for central in sorted(data.qn_by_central.keys()):
                 bridges = data.bridges_by_central[central]
-                bridge_indices = []
-                for bridge in bridges:
-                    bridge_indices.append(str(bridge + 1))
-                bridge_index_text = " ".join(bridge_indices)
-                bridge_types = []
-                for bridge in bridges:
-                    bridge_types.append(poscar.labels[bridge])
-                bridge_type_text = " ".join(bridge_types)
+                bridge_index_text = " ".join(str(bridge + 1) for bridge in bridges)
+                bridge_type_text = " ".join(poscar.labels[bridge] for bridge in bridges)
                 writer.writerow(
                     [
                         central + 1,
@@ -1034,14 +1022,14 @@ class QnNetworkAnalysis(object):
 
             f.write("Network counts\n")
             f.write("--------------\n")
-            first_count = 0
-            for linked_atoms in data.first_map.values():
-                first_count += len(linked_atoms)
-            f.write("central-bridge entries: %d\n" % first_count)
-            second_count = 0
-            for linked_atoms in data.bridge_second_map.values():
-                second_count += len(linked_atoms)
-            f.write("bridge-second entries : %d\n" % second_count)
+            f.write(
+                "central-bridge entries: %d\n"
+                % sum(len(v) for v in data.first_map.values())
+            )
+            f.write(
+                "bridge-second entries : %d\n"
+                % sum(len(v) for v in data.bridge_second_map.values())
+            )
             f.write("unique bond pairs      : %d\n" % len(data.bond_pairs))
             f.write("FNC=3 pairs            : %d\n" % len(data.fnc_pairs))
             f.write("network topology angles: %d\n\n" % len(data.angles))
@@ -1159,14 +1147,8 @@ class RmcConstraintWriter(object):
                 items = neighbours.get(atom, [])
                 f.write("%d %d\n" % (atom + 1, len(items)))
                 if len(items) > 0:
-                    neighbor_indices = []
-                    for item in items:
-                        neighbor_indices.append(str(item[0] + 1))
-                    f.write(" ".join(neighbor_indices) + "\n")
-                    neighbor_types = []
-                    for item in items:
-                        neighbor_types.append(str(item[1]))
-                    f.write(" ".join(neighbor_types) + "\n")
+                    f.write(" ".join(str(item[0] + 1) for item in items) + "\n")
+                    f.write(" ".join(str(item[1]) for item in items) + "\n")
 
     @staticmethod
     def get_topology_config(config: Dict[str, Any]) -> Dict[str, Any]:
