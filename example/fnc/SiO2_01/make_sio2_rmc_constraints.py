@@ -33,22 +33,33 @@ def read_poscar(path: str, elements_arg: Optional[str]) -> Tuple[List[str], np.n
             lines.append(stripped)
 
     scale = float(lines[1].split()[0])
-    cell = np.array([[float(x) for x in lines[i].split()[:3]] for i in range(2, 5)], dtype=float)
+    cell_rows = []
+    for row_index in range(2, 5):
+        cell_row = []
+        for value in lines[row_index].split()[:3]:
+            cell_row.append(float(value))
+        cell_rows.append(cell_row)
+    cell = np.array(cell_rows, dtype=float)
     cell = cell * scale
 
     tokens5 = lines[5].split()
     has_symbol_line = False
     try:
-        [int(x) for x in tokens5]
+        for token in tokens5:
+            int(token)
     except ValueError:
         has_symbol_line = True
 
     if has_symbol_line:
         elements = tokens5
-        counts = [int(x) for x in lines[6].split()]
+        counts = []
+        for token in lines[6].split():
+            counts.append(int(token))
         coord_mode_index = 7
     else:
-        counts = [int(x) for x in tokens5]
+        counts = []
+        for token in tokens5:
+            counts.append(int(token))
         coord_mode_index = 6
         if elements_arg is None:
             if len(counts) == 2:
@@ -56,7 +67,9 @@ def read_poscar(path: str, elements_arg: Optional[str]) -> Tuple[List[str], np.n
             else:
                 raise ValueError("元素名行が無い POSCAR です。--elements で指定してください。")
         else:
-            elements = [x.strip() for x in elements_arg.split(",")]
+            elements = []
+            for element in elements_arg.split(","):
+                elements.append(element.strip())
 
     if len(elements) != len(counts):
         raise ValueError("元素数と個数行の数が一致しません。")
@@ -64,7 +77,13 @@ def read_poscar(path: str, elements_arg: Optional[str]) -> Tuple[List[str], np.n
     coord_mode = lines[coord_mode_index].lower()
     start = coord_mode_index + 1
     total = sum(counts)
-    frac_or_cart = np.array([[float(x) for x in lines[start + i].split()[:3]] for i in range(total)], dtype=float)
+    coordinate_rows = []
+    for atom_index in range(total):
+        coordinates = []
+        for value in lines[start + atom_index].split()[:3]:
+            coordinates.append(float(value))
+        coordinate_rows.append(coordinates)
+    frac_or_cart = np.array(coordinate_rows, dtype=float)
 
     if coord_mode.startswith("d"):
         frac = frac_or_cart.copy()
@@ -175,16 +194,28 @@ def write_fnc(path: str, atom_count: int, fnc_pairs: Sequence[FncPair], ranges: 
         f.write("Fixed neighbours constraints (.FNC) file for SiO2\n")
         f.write("No. of possible rmin-rmax pairs:\n")
         f.write("%d\n" % max_type)
-        f.write(" ".join("%.8f" % ranges[i][0] for i in range(1, max_type + 1)) + "\n")
-        f.write(" ".join("%.8f" % ranges[i][1] for i in range(1, max_type + 1)) + "\n")
+        minimum_fields = []
+        for type_id in range(1, max_type + 1):
+            minimum_fields.append("%.8f" % ranges[type_id][0])
+        f.write(" ".join(minimum_fields) + "\n")
+        maximum_fields = []
+        for type_id in range(1, max_type + 1):
+            maximum_fields.append("%.8f" % ranges[type_id][1])
+        f.write(" ".join(maximum_fields) + "\n")
         f.write("%d\n" % atom_count)
         for atom in range(atom_count):
             items = sorted(neighbours.get(atom, []))
             atom_index = atom + 1
             f.write("%d %d\n" % (atom_index, len(items)))
             if items:
-                f.write(" ".join(str(j + 1) for j, type_id in items) + "\n")
-                f.write(" ".join(str(type_id) for j, type_id in items) + "\n")
+                neighbor_indices = []
+                for neighbor_index, _ in items:
+                    neighbor_indices.append(str(neighbor_index + 1))
+                f.write(" ".join(neighbor_indices) + "\n")
+                neighbor_types = []
+                for _, type_id in items:
+                    neighbor_types.append(str(type_id))
+                f.write(" ".join(neighbor_types) + "\n")
 
 
 def write_qn_csv(path: str, si_indices: Sequence[int], bonds: Dict[int, List[int]], o_to_si: Dict[int, List[int]]) -> None:
@@ -197,7 +228,10 @@ def write_qn_csv(path: str, si_indices: Sequence[int], bonds: Dict[int, List[int
             for o in oxygens:
                 if len(o_to_si[o]) >= 2:
                     q_n = q_n + 1
-            writer.writerow([si + 1, q_n, len(oxygens), q_n, " ".join(str(o + 1) for o in oxygens)])
+            oxygen_indices = []
+            for oxygen in oxygens:
+                oxygen_indices.append(str(oxygen + 1))
+            writer.writerow([si + 1, q_n, len(oxygens), q_n, " ".join(oxygen_indices)])
 
 
 def summarize_distances(fnc_pairs: Sequence[FncPair], frac: np.ndarray, cell: np.ndarray) -> Dict[int, List[float]]:

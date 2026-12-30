@@ -150,43 +150,38 @@ def load_qn_config_from_dat(dat_path: Path) -> dict:
     chemical_symbols = chemical_symbols_value.split()
 
     reference = constraints[0]
-    reference_signature = (
+    reference_first_neighbors = (
         reference["central_type"],
         reference["first_neighbor_type"],
         reference["first_neighbor_range"],
-        tuple(
-            (
-                second["atom_type"],
-                second["minimum"],
-                second["maximum"],
-            )
-            for second in reference["second_neighbors"]
-        ),
     )
+    second_neighbors = []
+    for second in reference["second_neighbors"]:
+        second_neighbors.append(
+            (second["atom_type"], second["minimum"], second["maximum"]),
+        )
+    reference_signature = (*reference_first_neighbors, tuple(second_neighbors))
 
     for index, constraint in enumerate(constraints[1:], start=1):
-        signature = (
+        constraint_first_neighbors = (
             constraint["central_type"],
             constraint["first_neighbor_type"],
             constraint["first_neighbor_range"],
-            tuple(
-                (
-                    second["atom_type"],
-                    second["minimum"],
-                    second["maximum"],
-                )
-                for second in constraint["second_neighbors"]
-            ),
         )
+        second_neighbors = []
+        for second in constraint["second_neighbors"]:
+            second_neighbors.append(
+                (second["atom_type"], second["minimum"], second["maximum"]),
+            )
+        signature = (*constraint_first_neighbors, tuple(second_neighbors))
         if signature != reference_signature:
             raise ValueError(
                 "[ SNC ] ごとに Qn network 定義が異なります: " f"index=0, index={index}"
             )
 
-    second_ranges = {
-        (second["minimum"], second["maximum"])
-        for second in reference["second_neighbors"]
-    }
+    second_ranges = set()
+    for second in reference["second_neighbors"]:
+        second_ranges.add((second["minimum"], second["maximum"]))
     if len(second_ranges) != 1:
         raise ValueError(
             "QnNetworkAnalysis は第二近接元素ごとに異なる距離範囲を" "受け取れません。"
@@ -194,9 +189,9 @@ def load_qn_config_from_dat(dat_path: Path) -> dict:
 
     central_type = reference["central_type"]
     first_neighbor_type = reference["first_neighbor_type"]
-    second_neighbor_types = [
-        second["atom_type"] for second in reference["second_neighbors"]
-    ]
+    second_neighbor_types = []
+    for second in reference["second_neighbors"]:
+        second_neighbor_types.append(second["atom_type"])
 
     used_types = [central_type, first_neighbor_type] + second_neighbor_types
     for atom_type in used_types:
@@ -209,16 +204,20 @@ def load_qn_config_from_dat(dat_path: Path) -> dict:
     second_minimum, second_maximum = next(iter(second_ranges))
     first_minimum, first_maximum = reference["first_neighbor_range"]
 
+    central_symbol = chemical_symbols[central_type - 1]
+    bridge_symbol = chemical_symbols[first_neighbor_type - 1]
+    second_symbols = []
+    for atom_type in second_neighbor_types:
+        second_symbols.append(chemical_symbols[atom_type - 1])
+
     return {
         "structure": {
             "atom_types": chemical_symbols,
         },
         "network": {
-            "central_types": [chemical_symbols[central_type - 1]],
-            "bridge_types": [chemical_symbols[first_neighbor_type - 1]],
-            "second_types": [
-                chemical_symbols[atom_type - 1] for atom_type in second_neighbor_types
-            ],
+            "central_types": [central_symbol],
+            "bridge_types": [bridge_symbol],
+            "second_types": second_symbols,
             "first_min": first_minimum,
             "first_max": first_maximum,
             "first_mode": "cutoff",

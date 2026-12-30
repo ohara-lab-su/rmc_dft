@@ -215,10 +215,12 @@ def plot_multi_converge(
         logger.error("有効なデータが見つかりませんでした。")
         return
 
-    if not any(
-        item["rmc_data"] is not False or item["dft_data"] is not False
-        for item in plot_data
-    ):
+    has_valid_data = False
+    for item in plot_data:
+        if item["rmc_data"] is not False or item["dft_data"] is not False:
+            has_valid_data = True
+            break
+    if not has_valid_data:
         logger.error("有効なデータが見つかりませんでした。")
         return
 
