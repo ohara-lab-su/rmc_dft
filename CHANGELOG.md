@@ -7,6 +7,15 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-222222?logo=githubpages&logoColor=white)](https://ohara-lab-su.github.io/rmc_dft/en/)
 [![Ohara Lab](https://img.shields.io/badge/Ohara%20Lab-Home-4B5563?logo=homeassistant&logoColor=white)](https://ohara-lab-su.github.io/index.en.html)
 
+## v0.8.6 (2026-12-31)
+
+- Write branching and iteration explicitly in TOP editing, the SiO₂ FNC and
+  Qn examples, analysis output, convergence plotting, log numbering, and the
+  script installer.
+- Results matched v0.8.5 for the SiO₂ examples, TOP editing, log numbering, and
+  script installation. The generated input files matched byte for byte.
+  <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
+
 ## v0.8.5 (2026-12-24)
 
 - bugfix
