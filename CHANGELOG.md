@@ -14,6 +14,9 @@
   the v0.8.6 changes to TOP editing, the SiO₂ FNC and Qn examples,
   analysis output, convergence plots, log numbering and script installation.
   These now use the v0.8.5 implementation.
+  The only differences between `main` just before the [v0.8.6](https://github.com/ohara-lab-su/rmc_dft/pull/177)
+  update and the [v0.8.7 rollback](https://github.com/ohara-lab-su/rmc_dft/pull/178) are the version
+  in `pyproject.toml` and the changelogs. The v0.8.6 tag remains in place.
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.8.6 (2026-12-31)
