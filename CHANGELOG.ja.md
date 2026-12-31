@@ -12,6 +12,9 @@
 - 直前の24時間に行った一連の修正に致命的な不具合が多数見つかったため、
   v0.8.6 の変更を取り消し、TOP 編集、SiO₂ の FNC・Qn 例、解析結果の表示、
   収束グラフ、ログ採番、スクリプト配置を v0.8.5 の実装に戻しました。
+  [v0.8.6 の変更](https://github.com/ohara-lab-su/rmc_dft/pull/177)を取り込む直前の `main` と、
+  [復元版 v0.8.7](https://github.com/ohara-lab-su/rmc_dft/pull/178) の差は、
+  `pyproject.toml` の版番号と変更履歴だけです。v0.8.6 のタグも残しました。
   <!-- modified by K.NAKADA (kengo.nakada@gmail.com,kengo.nakada@mat.shimane-u.ac.jp) -->
 
 ## v0.8.6 (2026-12-31)
